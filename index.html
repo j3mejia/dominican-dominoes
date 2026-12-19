@@ -199,6 +199,8 @@ aside{display:grid;gap:14px;align-content:start}
 .opts2 label{display:flex;gap:8px;align-items:center;min-height:32px}
 .opts2 input{width:20px;height:20px}
 .opts2 select{font:inherit;font-size:16px;padding:6px;border-radius:8px}
+#namesBox label{justify-content:space-between}
+#namesBox input[type=text]{width:auto;flex:0 1 150px;min-width:0;height:auto;font:inherit;font-size:16px;padding:6px 8px;border-radius:8px;border:1px solid var(--line)}
 dialog{border:0;border-radius:18px;padding:0;max-width:min(520px,92vw);background:var(--card);color:var(--ink)}
 dialog::backdrop{background:rgba(5,15,40,.6)}
 dialog .hd{background:var(--blue);color:#fff;padding:18px 22px}
@@ -259,13 +261,21 @@ nav a{padding:10px 12px}}
       <p class="small" style="margin:0">Each finished hand is analyzed in the background and saved, privately, for the Progress and Practice pages.</p>
       <label>Rivals play <select id="o-rivals"><option value="casual">Casual</option><option value="strong">Strong</option></select></label>
       <label>Analysis depth <select id="o-depth"><option value="10000">Quick: 10,000 deals</option><option value="30000">Deep: 30,000 deals</option><option value="100000">Ultra: 100,000 deals</option></select></label>
-      <p class="small" style="margin:0">Hints and hand reviews test every legal play on the same simulated deals, each consistent with every pass so far, and play every deal to the end. Weak plays are dropped early, so the leading moves get the full number of deals. Yuli, and Strong rivals, use a faster version of the same engine. Set rivals to Strong for an even fight.</p>
+      <p class="small" style="margin:0">Hints and hand reviews test every legal play on the same simulated deals, each consistent with every pass so far, and play every deal to the end. Weak plays are dropped early, so the leading moves get the full number of deals. Your partner, and Strong rivals, use a faster version of the same engine. Set rivals to Strong for an even fight.</p>
       <label>Play to <select id="o-target"><option>100</option><option>150</option><option selected>200</option></select> points</label>
       <label><input type="checkbox" id="o-capi" checked> Capicúa bonus <select id="o-capiPts" aria-label="Capicúa bonus points"><option>25</option><option>30</option><option>50</option></select></label>
       <label><input type="checkbox" id="o-chu" checked> Chuchazo bonus <select id="o-chuPts" aria-label="Chuchazo bonus points"><option>25</option><option>30</option><option>50</option></select></label>
       <label><input type="checkbox" id="o-pase"> Pase corrido bonus (+25)</label>
       <label><input type="checkbox" id="o-open"> Show everyone's tiles (study mode)</label>
       <label>Computer speed <select id="o-speed"><option value="1300">Slow</option><option value="800" selected>Normal</option><option value="350">Fast</option></select></label>
+     </div></div>
+    <div class="box"><h3>Players</h3>
+     <div class="opts2" id="namesBox">
+      <label>Your partner <input type="text" id="n-2" maxlength="14" autocomplete="off"></label>
+      <label>Right rival <input type="text" id="n-1" maxlength="14" autocomplete="off"></label>
+      <label>Left rival <input type="text" id="n-3" maxlength="14" autocomplete="off"></label>
+      <p class="small" style="margin:0">Play passes to the right: you, then your right rival, then your partner, then your left rival. Names are saved on this device.</p>
+      <button class="btn ghost sm" id="n-reset" type="button" style="justify-self:start">Use the default names</button>
      </div></div>
    </aside>
   </div>
@@ -296,13 +306,18 @@ function back(v,s=16){const w=v?s*2:s,h=v?s:s*2;return `<svg class="t" width="${
 const T=(a,b,o)=>tile(a,b,o);
 
 /* ---------- names ---------- */
-const NAMES=['You','Toño','Yuli','Chichí'];
+const DEF_NAMES=['You','Toño','Yuli','Chichí'],NAMES=DEF_NAMES.slice(),NK='dd-names-v1';
+const cleanName=(v,d)=>{v=String(v||'').replace(/[<>&"`\\]/g,'').replace(/\s+/g,' ').trim().slice(0,14);return v&&v.toLowerCase()!=='you'?v:d};
+function setNames(a){for(const p of[1,2,3])NAMES[p]=cleanName(a&&a[p],DEF_NAMES[p]);
+ const u=new Set();for(const p of[1,2,3]){let n=NAMES[p],k=2;while(u.has(n.toLowerCase()))n=NAMES[p]+' '+k++;NAMES[p]=n;u.add(n.toLowerCase())}}
+try{setNames(JSON.parse(localStorage.getItem(NK)||'null'))}catch(e){}
+const teamUs=()=>`You & ${NAMES[2]}`,teamThem=()=>`${NAMES[1]} & ${NAMES[3]}`;
 const ROLE=['','right rival','your partner','left rival'];
 const team=p=>p%2;
 
 /* ---------- lessons ---------- */
 const all=[];for(let i=0;i<=6;i++)for(let j=i;j<=6;j++)all.push([j,i]);
-const LESSONS=[
+const mkLessons=()=>[
 {t:'The tiles',h:`<h2>28 tiles, numbers 0 to 6</h2>
 <p>Dominican dominoes uses a standard <b>double-six</b> set: every pair of numbers from 0 (blank) to 6 appears exactly once, which gives 28 tiles.</p>
 <div class="big">${all.map(([a,b])=>T(a,b,{s:22,v:a===b})).join('')}<p class="cap">The full set. The seven doubles stand upright.</p></div>
@@ -313,13 +328,13 @@ quiz:{q:'How many tiles have a 3 on them?',o:['6','7','8','14'],a:1,w:'Seven: 3-
 {t:'Teams & seats',h:`<h2>Four players, two teams</h2>
 <p>The game is played by <b>four players in two pairs</b>. Partners sit across from each other, so turns alternate between teams.</p>
 <div class="big wood"><svg viewBox="0 0 300 220" width="300" height="220" aria-label="Seating diagram"><rect x="70" y="45" width="160" height="130" rx="14" fill="rgba(0,0,0,.25)"/>
-<g font-family="Work Sans" font-size="14" text-anchor="middle" fill="#fff"><circle cx="150" cy="22" r="18" fill="#0f4aa3"/><text x="150" y="27">Yuli</text>
+<g font-family="Work Sans" font-size="14" text-anchor="middle" fill="#fff"><circle cx="150" cy="22" r="18" fill="#0f4aa3"/><text x="150" y="27">${NAMES[2]}</text>
 <circle cx="150" cy="198" r="18" fill="#0f4aa3"/><text x="150" y="203">You</text>
-<circle cx="35" cy="110" r="22" fill="#d21034"/><text x="35" y="115" font-size="12">Chichí</text>
-<circle cx="265" cy="110" r="22" fill="#d21034"/><text x="265" y="115" font-size="12">Toño</text>
+<circle cx="35" cy="110" r="22" fill="#d21034"/><text x="35" y="115" font-size="12">${NAMES[3]}</text>
+<circle cx="265" cy="110" r="22" fill="#d21034"/><text x="265" y="115" font-size="12">${NAMES[1]}</text>
 <text x="150" y="105" font-size="13">play passes to</text><text x="150" y="123" font-size="13">the right ↺</text></g></svg>
-<p class="cap">Blue team: you and Yuli. Red team: Toño and Chichí.</p></div>
-<p>Play moves <b>to the right (counter-clockwise)</b>: you, then Toño, then your partner Yuli, then Chichí. You never talk about your tiles. Partners communicate only through what they play and what they pass on.</p>`},
+<p class="cap">Blue team: you and ${NAMES[2]}. Red team: ${NAMES[1]} and ${NAMES[3]}.</p></div>
+<p>Play moves <b>to the right (counter-clockwise)</b>: you, then ${NAMES[1]}, then your partner ${NAMES[2]}, then ${NAMES[3]}. You never talk about your tiles. Partners communicate only through what they play and what they pass on.</p>`},
 {t:'The deal',h:`<h2>Seven each, nothing left over</h2>
 <p>The tiles are shuffled face down (players call it <i>la sopa</i>), and each player takes <b>7 tiles</b>. With 4 × 7 = 28, the whole set is dealt. <b>There's no boneyard and nobody draws.</b> If you can't play, you pass.</p>
 <div class="big wood">${[[6,4],[5,5],[3,1],[6,2],[0,0],[4,3],[2,1]].map(([a,b])=>T(a,b,{s:26,v:a===b})).join('')}<p class="cap">A sample hand. Stand your tiles up so nobody else can see them.</p></div>
@@ -336,14 +351,14 @@ quiz:{q:'The ends are 5 and 2. Which tile can you play?',tiles:[[3,4],[2,6],[1,1
 {t:'Dominó!',h:`<h2>Going out wins the hand</h2>
 <p>The first player to play their last tile calls <b>"¡Dominó!"</b> and wins the hand <b>for their team</b>.</p>
 <p>Scoring is the heart of the Dominican game: the winning team scores <b>every pip left in every other hand, including the winner's partner's</b>. So you want to go out while the others are holding heavy tiles.</p>
-<div class="big wood">${T(6,4,{s:26})}${T(2,2,{s:26,v:1})}<span style="width:20px"></span>${T(5,3,{s:26})}<span style="width:20px"></span>${T(1,0,{s:26})}<p class="cap">Tiles left after Yuli goes out: Toño 6-4 and 2-2, Chichí 5-3, you 1-0.</p></div>`,
-quiz:{q:'Yuli went out. Using the tiles above, how many points does your team score?',o:['18','22','23','40'],a:2,w:'(6+4) + (2+2) + (5+3) + (1+0) = 23. Your own leftover tile counts toward your team too.'}},
+<div class="big wood">${T(6,4,{s:26})}${T(2,2,{s:26,v:1})}<span style="width:20px"></span>${T(5,3,{s:26})}<span style="width:20px"></span>${T(1,0,{s:26})}<p class="cap">Tiles left after ${NAMES[2]} goes out: ${NAMES[1]} 6-4 and 2-2, ${NAMES[3]} 5-3, you 1-0.</p></div>`,
+quiz:{q:`${NAMES[2]} went out. Using the tiles above, how many points does your team score?`,o:['18','22','23','40'],a:2,w:'(6+4) + (2+2) + (5+3) + (1+0) = 23. Your own leftover tile counts toward your team too.'}},
 {t:'Tranque',h:`<h2>Tranque: the blocked game</h2>
 <p>Sometimes nobody can play: every tile with either end number has already been played. The hand is <b>trancado</b> (locked).</p>
 <p>Everyone then counts the pips in their hand. The <b>player with the lowest count wins</b>, and their team takes <b>all the pips</b> in every hand. If players from opposite teams tie for lowest, this coach scores the hand as a tie and nobody scores. Tables differ on this point, so agree on it before you play.</p>
 <div class="big wood">${T(4,4,{s:24,v:1})}${T(4,1,{s:24})}${T(1,5,{s:24})}${T(5,4,{s:24})}<p class="cap">Both ends show 4. If all seven 4s are out, the hand is locked.</p></div>
 <p>Closing a hand on purpose can be a strong move, as long as you're confident your team has the lowest count.</p>`,
-quiz:{q:'Tranque! Counts: you 12, Toño 9, Yuli 15, Chichí 11. Who scores?',o:['Your team','Toño\'s team','Nobody'],a:1,w:'Toño has the single lowest count (9), so his team scores 12 + 9 + 15 + 11 = 47.'}},
+quiz:{q:`Tranque! Counts: you 12, ${NAMES[1]} 9, ${NAMES[2]} 15, ${NAMES[3]} 11. Who scores?`,o:['Your team',`${NAMES[1]}'s team`,'Nobody'],a:1,w:`${NAMES[1]} has the single lowest count (9), so that team scores 12 + 9 + 15 + 11 = 47.`}},
 {t:'Bonuses',h:`<h2>Capicúa, chuchazo and pase corrido</h2>
 <p><b>Capicúa</b>: you win with a final tile that fits <b>both</b> ends, and the two ends were different numbers. Most tables add a <b>25-point bonus</b>.</p>
 <div class="big wood">${T(3,1,{s:26,c:'end'})}${T(1,6,{s:26})}${T(6,5,{s:26})}<span style="width:16px"></span>${T(3,5,{s:30})}<p class="cap">Ends 3 and 5, and your last tile is the 3-5. ¡Capicúa!</p></div>
@@ -355,13 +370,13 @@ quiz:{q:'Tranque! Counts: you 12, Toño 9, Yuli 15, Chichí 11. Who scores?',o:[
 quiz:{q:'You go out with the 0-0. The tiles left in the other hands add up to 31 pips. With 25-point bonuses, how many points does your team score?',o:['31','56','25','81'],a:1,w:'31 pips plus the 25-point chuchazo bonus makes 56.'}},
 {t:'Reading the table',h:`<h2>Every pass is a clue</h2>
 <p>When someone passes, they've told you they have <b>no tile with either end number</b>. Strong players remember every pass for the rest of the hand.</p>
-<ul><li><b>Lock out a rival</b>: if Toño passed on 4s, leaving a 4 at an end means he probably has to pass again.</li>
-<li><b>Feed your partner</b>: if Yuli led with 5s, Yuli is likely strong in 5s. Keep a 5 open for her.</li>
+<ul><li><b>Lock out a rival</b>: if ${NAMES[1]} passed on 4s, leaving a 4 at an end means ${NAMES[1]} probably has to pass again.</li>
+<li><b>Feed your partner</b>: if ${NAMES[2]} led with 5s, ${NAMES[2]} is likely strong in 5s. Keep a 5 open for your partner.</li>
 <li><b>Don't starve your partner</b>: avoid leaving a number your partner has already passed on.</li>
 <li><b>Count to seven</b>: once six tiles of a number are visible, you know exactly who could hold the seventh.</li>
 <li><b>Read the choices, not just the passes</b>: a player's lead usually shows their strongest number. When someone has a choice and keeps a number open, they probably hold more of it. When they play away from a number, they may be short in it. These are likelihoods, not certainties, so weigh them and keep updating.</li></ul>
 <p>The Play tab's tracker and Table talk log do this bookkeeping for you while you learn.</p>`,
-quiz:{q:'Toño passed when the ends were 4 and 1. What do you know for sure?',o:['He has no 4s and no 1s','He has only doubles','He has no 4s but might have 1s'],a:0,w:'A pass means no tile matches either end, so he holds neither 4s nor 1s.'}},
+quiz:{q:`${NAMES[1]} passed when the ends were 4 and 1. What do you know for sure?`,o:['No 4s and no 1s','Only doubles','No 4s, but maybe some 1s'],a:0,w:'A pass means no tile matches either end, so neither 4s nor 1s are in that hand.'}},
 {t:'Strategy basics',h:`<h2>Six habits of good players</h2>
 <ol><li><b>Lead with your strongest number.</b> If you hold four 5s, open with a 5 so you control that end.</li>
 <li><b>Get rid of doubles early.</b> A double matches only one number, so it can get stuck in your hand.</li>
@@ -370,8 +385,7 @@ quiz:{q:'Toño passed when the ends were 4 and 1. What do you know for sure?',o:
 <li><b>Play for your team.</b> Help your partner when they look strong, and block the rivals' numbers.</li>
 <li><b>Think about tranque.</b> When your team's hands are light, locking the game can win the hand.</li></ol>
 <ul class="vocab"><li><b>Salida</b>The opening play</li><li><b>Paso</b>"I pass"</li><li><b>¡Dominó!</b>"I'm out!"</li><li><b>Tranque</b>A locked game</li><li><b>Capicúa</b>Last tile fits both ends</li><li><b>La chucha</b>The double blank, 0-0</li><li><b>Chuchazo</b>Going out with la chucha</li><li><b>Pase corrido</b>All three others pass to you</li><li><b>La sopa</b>Shuffling the tiles face down</li><li><b>Compañero</b>Your partner</li></ul>`}
-];
-
+];let LESSONS=mkLessons();
 /* ---------- state ---------- */
 let S={tab:'learn',les:0,done:[],qa:{},opt:{track:true,rivals:'casual',depth:30000,target:200,capi:true,capiPts:25,chu:true,chuPts:25,pase:false,open:false,speed:800},G:null};
 let timer=null,hintIdx=null;
@@ -643,14 +657,14 @@ function endHand(kind,p,capi,last){
  if(win!=null)g.scores[win]+=pts+bonus;
  const gameOver=g.scores.some(s=>s>=S.opt.target);
  g.result={title,note,counts,win,pts,bonus,gameOver};
- if(g.hist){g.hist.title=title;g.hist.res=win==null?'Nobody scored':`${win?'Toño & Chichí':'You & Yuli'} scored ${pts+bonus}`}
+ if(g.hist){g.hist.title=title;g.hist.res=win==null?'Nobody scored':`${win?teamThem():teamUs()} scored ${pts+bonus}`}
  say(title+'.');render();showResult();
  const H=g.hist;if(H&&S.opt.track)setTimeout(()=>ensureAnalyzed(H),300)}
 function showResult(){const g=S.G,r=g.result;if(!r)return;
  $('dTitle').textContent=r.gameOver?(g.scores[0]>=S.opt.target?'You win the game!':'The red team wins the game'):r.title;
  $('dBody').innerHTML=`${r.gameOver?`<p style="margin-top:0">${r.title}.</p>`:''}<table>${[0,1,2,3].map(i=>`<tr><td>${who(i)}${i?` <span class="small">(${ROLE[i]})</span>`:''}</td><td>${r.counts[i]} pips</td></tr>`).join('')}</table>
  ${r.win!=null?`<p><b>${r.win?'Red team':'Your team'}</b> scores ${r.pts}${r.bonus?` + ${r.bonus} bonus`:''} points.</p>`:''}${r.note?`<p>${r.note}</p>`:''}
- <p>Score: you and Yuli <b>${g.scores[0]}</b>, Toño and Chichí <b>${g.scores[1]}</b>. Target: ${S.opt.target}.</p>
+ <p>Score: you and ${esc(NAMES[2])} <b>${g.scores[0]}</b>, ${esc(NAMES[1])} and ${esc(NAMES[3])} <b>${g.scores[1]}</b>. Target: ${S.opt.target}.</p>
  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn red" id="dNext">${r.gameOver?'New game':'Next hand'}</button><button class="btn" id="dReview">Review this hand</button><button class="btn ghost" id="dLook">Look at the table</button></div>`;
  if(!$('dlg').open)$('dlg').showModal()}
 $('dlg').addEventListener('click',e=>{if(e.target.id==='dNext'){$('dlg').close();S.G.result.gameOver?newGame():newHand()}if(e.target.id==='dLook')$('dlg').close();if(e.target.id==='dReview'){$('dlg').close();openReview('cur')}});
@@ -694,7 +708,7 @@ function actBubble(p,vert,fresh){const g=S.G,a=g.acts&&g.acts[p];if(!a)return'';
 
 /* ---------- play render ---------- */
 function render(){const g=S.G;if(!g)return;const E=ends(),open=S.opt.open||g.over;
- $('score').innerHTML=`<div class="us"><small>You & Yuli</small><b>${g.scores[0]}</b></div><div><small>Toño & Chichí</small><b>${g.scores[1]}</b></div><div><small>Hand ${g.hand}</small><b style="font-size:20px;padding-top:6px">to ${S.opt.target}</b></div>`;
+ $('score').innerHTML=`<div class="us"><small>${esc(teamUs())}</small><b>${g.scores[0]}</b></div><div><small>${esc(teamThem())}</small><b>${g.scores[1]}</b></div><div><small>Hand ${g.hand}</small><b style="font-size:20px;padding-top:6px">to ${S.opt.target}</b></div>`;
  const fresh=g.seq!==animSeq;
  const seat=(p,cls,vert)=>{const h=g.hands[p];
   return `<div class="seat ${cls} ${g.turn===p&&!g.over?'turn':''}"><span class="nm" title="${ROLE[p]}">${NAMES[p]}${vert?'':` <em>${ROLE[p]}</em>`}</span>
@@ -820,7 +834,7 @@ function actualOutcome(h){const n=h.acts.length;if(!n)return null;const st=repla
   const capi=E&&E[0]!==E[1]&&((a.t[0]===E[0]&&a.t[1]===E[1])||(a.t[1]===E[0]&&a.t[0]===E[1]));return handOutcome(st,'domino',a.p,capi,a.t)}
  return handOutcome(st,'tranque')}
 const netUs=r=>!r||r.win==null?0:(r.win===0?1:-1)*(r.pts+r.bonus);
-const outTxt=r=>`${r.title}. ${r.win==null?'Nobody scores.':`${r.win?'Toño & Chichí':'You & Yuli'} score ${r.pts+r.bonus}${r.bonus?` (with the ${r.bonus}-point ${r.extra} bonus)`:''}.`}`;
+const outTxt=r=>`${r.title}. ${r.win==null?'Nobody scores.':`${r.win?teamThem():teamUs()} score ${r.pts+r.bonus}${r.bonus?` (with the ${r.bonus}-point ${r.extra} bonus)`:''}.`}`;
 const handDone=h=>!!(h&&h.title);
 const liveHand=()=>!!(S.G&&!S.G.over&&S.G.hist&&S.G.hist.acts.length);
 function wfStart(h,k){if(!handDone(h)||liveHand())return;
@@ -990,13 +1004,13 @@ function recordHand(h){if(h.v||h.rid||!S.opt.track)return;
 /* ---------- themes: what kind of mistake was it? ---------- */
 const THEMES={
  lead:{n:'Opening lead',tip:'Lead from the number you hold the most of, with its double or its heaviest tile. You control that number, and your partner learns your strength.'},
- tranque:{n:'Tranque timing',tip:'Before a play that could lock the game, count. A tranque goes to the single lowest hand, so lock it only when you or Yuli are likely to hold the lowest count.'},
- end:{n:'Choosing the end',tip:'When a tile fits both ends, the choice is which number you leave open. Leave open numbers your rivals have passed on or Yuli has shown, and close the ones you can\'t follow.'},
+ tranque:{n:'Tranque timing',get tip(){return`Before a play that could lock the game, count. A tranque goes to the single lowest hand, so lock it only when you or ${NAMES[2]} are likely to hold the lowest count.`}},
+ end:{n:'Choosing the end',get tip(){return`When a tile fits both ends, the choice is which number you leave open. Leave open numbers your rivals have passed on or ${NAMES[2]} has shown, and close the ones you can't follow.`}},
  pass:{n:'Using the passes',tip:'Every pass is a hard fact. Put the numbers your rivals are missing on the ends, and don\'t shut out the numbers your partner can play.'},
  double:{n:'Doubles',tip:'A double has only one way onto the board, so it gets stranded. Play doubles early, while their number is still live.'},
  heavy:{n:'Heavy tiles',tip:'When the choices are otherwise close, unload the big tiles. If someone else goes out or the game locks, every pip you still hold counts against your team.'},
  control:{n:'Keeping control',tip:'Count your follow-ups before you play. Leave ends you can answer, ideally a number where you hold most of what\'s left. The player who can always follow decides how the hand goes, and the player with dead ends gets forced into passes.'},
- partner:{n:'Playing for your partner',tip:'Dominoes is a team game. Keep open the numbers Yuli has led or played strongly, and don\'t close ends Yuli can follow. A play that\'s slightly worse for your own hand but keeps your partner playing is often the stronger one.'},
+ partner:{n:'Playing for your partner',get tip(){return`Dominoes is a team game. Keep open the numbers ${NAMES[2]} has led or played strongly, and don't close ends ${NAMES[2]} can follow. A play that's slightly worse for your own hand but keeps your partner playing is often the stronger one.`}},
  read:{n:'Reading the table',tip:'The difference came from what the others\' plays reveal. Before you play, check the Reading the table grid: who probably holds the number you are about to open?'}};
 const THEME_ORDER=['lead','tranque','end','control','pass','partner','double','heavy','read'];
 function afterEnds(st,t,side){const g={chain:st.chain.map(x=>x.slice()),leftN:0};place(t,side,g);return ends(g)}
@@ -1220,6 +1234,13 @@ $('pzBody').addEventListener('change',e=>{if(e.target.id==='pzTheme'){PZ.theme=e
 /* options */
 const O={track:'o-track',rivals:'o-rivals',depth:'o-depth',target:'o-target',capi:'o-capi',capiPts:'o-capiPts',chu:'o-chu',chuPts:'o-chuPts',pase:'o-pase',open:'o-open',speed:'o-speed'};
 function syncOpts(){for(const[k,id]of Object.entries(O)){const el=$(id);if(el.type==='checkbox')el.checked=!!S.opt[k];else el.value=String(S.opt[k])}}
+/* player names */
+function syncNames(){for(const p of[1,2,3])$('n-'+p).value=NAMES[p]}
+function applyNames(a){setNames(a);try{localStorage.setItem(NK,JSON.stringify(NAMES))}catch(e){}
+ syncNames();LESSONS=mkLessons();renderLessons();if(S.G){if(S.rv)renderReview();else render()}}
+for(const p of[1,2,3]){const el=$('n-'+p);el.addEventListener('change',()=>applyNames([null,$('n-1').value,$('n-2').value,$('n-3').value]));
+ el.addEventListener('keydown',e=>{if(e.key==='Enter')el.blur()})}
+$('n-reset').addEventListener('click',()=>applyNames(DEF_NAMES));
 for(const[k,id]of Object.entries(O))$(id).addEventListener('change',e=>{const el=e.target;S.opt[k]=el.type==='checkbox'?el.checked:(isNaN(+el.value)?el.value:+el.value);render()});
 
 /* ---------- routing & boot ---------- */
@@ -1232,7 +1253,7 @@ function route(){const h=location.hash.slice(1);S.tab=TABS.includes(h)?h:'learn'
  if(S.tab==='play'){if(!S.G)newGame();if(S.rv&&rvHist())showReview();else{S.rv=null;$('review').hidden=true;$('playMain').hidden=false;render();step()}}}
 addEventListener('hashchange',route);
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(S.tab==='practice')renderPractice();if(S.tab!=='play')return;if(S.rv)renderReview();else render()},150)});
-function start(d){if(d&&d.opt){const o=Object.assign({},S.opt,d.opt);S=Object.assign(S,d);S.opt=o}renderLessons();syncOpts();route();if(S.G&&S.G.over&&S.tab==='play')render();initStore()}
+function start(d){if(d&&d.opt){const o=Object.assign({},S.opt,d.opt);S=Object.assign(S,d);S.opt=o}renderLessons();syncOpts();syncNames();route();if(S.G&&S.G.over&&S.tab==='play')render();initStore()}
 window.claude?.hot?.snapshot?.(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
