@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dominican dominoes coach</title>
+<meta name="claude:search" content="An interactive teacher for Dominican-style dominoes: short illustrated lessons with quizzes, then a practice table where you play with a computer partner against two computer opponents. A coach suggests moves, explains passes and tracks which numbers are still out. Looks like a wooden domino table on a deep blue ground with ivory tiles.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0a1222);--ink:light-dark(#121826,#e8eef8);--mute:light-dark(#4b5568,#a6b2c6);
+--blue:light-dark(#0b3a82,#0b2455);--blue2:light-dark(#0f4aa3,#123275);--red:#d21034;--line:light-dark(#d9dfea,#24324d);
+--card:light-dark(#ffffff,#101b31);--wood:light-dark(#8b5a2b,#5a3618);--wood2:light-dark(#6e4520,#41260f);
+--tile:#fbf8ef;--tileEdge:#c9c1ad;--pip:#16181d;--ok:#1d8a4e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Work Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Archivo Black",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+header{background:var(--blue);color:#fff;padding:14px max(4vw,16px) 0}
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px;max-width:1240px;margin:auto}
+header h1{font-size:clamp(28px,4.4vw,44px)}
+header h1 span{color:#ffd2da}
+header p{margin:4px 0 0;color:#cfdcf5;font-size:15px}
+nav{display:flex;gap:4px}
+nav a{color:#fff;text-decoration:none;padding:12px 18px;border-radius:10px 10px 0 0;font-weight:600;min-height:44px}
+nav a[aria-current]{background:var(--bg);color:var(--ink)}
+main{max-width:1240px;margin:auto;padding:20px max(4vw,16px) 40px}
+section[hidden]{display:none}
+.btn{border:0;border-radius:10px;padding:10px 16px;min-height:44px;font-weight:600;background:var(--blue2);color:#fff}
+.btn.red{background:var(--red)}
+.btn.ghost{background:transparent;color:inherit;border:2px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:default}
+
+/* tiles */
+svg.t{display:block;filter:drop-shadow(0 2px 1.5px rgba(0,0,0,.35))}
+svg.t .f{fill:var(--tile);stroke:var(--tileEdge);stroke-width:1.5}
+svg.t .d{stroke:#9d957f;stroke-width:1.6}
+svg.t circle{fill:var(--pip)}
+svg.t .bk{fill:var(--red);stroke:#7e0a20;stroke-width:1.5}
+.tl{display:inline-flex;gap:8px;flex-wrap:wrap;vertical-align:middle;margin:6px 0}
+
+/* learn */
+.learn{display:grid;grid-template-columns:260px minmax(0,1fr);gap:28px}
+.lessons{list-style:none;margin:0;padding:0;display:grid;gap:4px;align-content:start}
+.lessons button{width:100%;text-align:left;border:0;background:transparent;color:inherit;padding:10px 12px;border-radius:10px;min-height:44px;display:flex;gap:10px;align-items:center}
+.lessons button[aria-current]{background:var(--blue);color:#fff}
+.lessons i{width:22px;height:22px;flex:none;border-radius:50%;border:2px solid var(--line);font-style:normal;display:grid;place-items:center;font-size:13px}
+.lessons .done i{background:var(--ok);border-color:var(--ok);color:#fff}
+.lesson h2{font-size:clamp(28px,3.6vw,42px);margin-bottom:12px}
+.lesson p,.lesson li{max-width:68ch}
+.lesson .big{background:var(--blue);border-radius:16px;padding:22px;margin:16px 0;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center}
+.lesson .big.wood{background:linear-gradient(160deg,var(--wood),var(--wood2))}
+.lesson .cap{color:#fff;width:100%;text-align:center;font-size:14px;margin:0}
+.quiz{border:2px solid var(--line);border-radius:14px;padding:16px 18px;margin:20px 0;max-width:720px}
+.quiz h3{font-size:18px;margin-bottom:8px}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.opts button{border:2px solid var(--line);background:var(--card);color:inherit;border-radius:10px;padding:8px 14px;min-height:44px}
+.opts button.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,var(--card))}
+.opts button.no{border-color:var(--red)}
+.fb{margin:10px 0 0;font-weight:500}
+.pager{display:flex;justify-content:space-between;gap:10px;margin-top:24px;flex-wrap:wrap}
+.vocab{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;padding:0;list-style:none}
+.vocab li{border-left:4px solid var(--red);padding:4px 12px}
+.vocab b{display:block;font-size:18px}
+
+/* play */
+.play{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px}
+.felt{background:var(--blue);border-radius:20px;padding:14px}
+.table{background:radial-gradient(ellipse at 40% 30%,var(--wood),var(--wood2));border-radius:16px;box-shadow:inset 0 0 0 6px rgba(0,0,0,.25),inset 0 8px 30px rgba(0,0,0,.35);
+display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"n n n" "w b e";gap:10px;padding:14px;color:#fff;min-height:360px}
+.seat{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:14px}
+.seat.n{grid-area:n}.seat.w{grid-area:w;justify-content:center}.seat.e{grid-area:e;justify-content:center}
+.seat .nm{background:rgba(0,0,0,.35);padding:3px 10px;border-radius:99px;white-space:nowrap}
+.seat .nm em{font-style:normal;opacity:.8}
+.seat.w .nm,.seat.e .nm{writing-mode:vertical-rl;padding:10px 3px;line-height:1.2}
+.seat.w .nm{transform:rotate(180deg)}
+.backs{display:flex;flex-wrap:wrap;gap:3px;justify-content:center}
+.seat.w .backs,.seat.e .backs{flex-direction:column;max-height:300px}
+.bubble{background:#fff;color:#111;border-radius:10px;padding:2px 10px;font-weight:600;font-size:13px}
+.board{grid-area:b;display:flex;flex-wrap:wrap;align-content:center;align-items:center;justify-content:center;gap:4px;padding:8px;min-height:220px;position:relative}
+.board .empty{opacity:.8;text-align:center;max-width:30ch}
+.scroll{overflow-x:auto}
+.sum.four{grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 16px}
+.sum .dl{display:block;font-size:12px;opacity:.9;margin-top:2px}
+.warn{background:color-mix(in srgb,var(--red) 12%,var(--card));border-left:4px solid var(--red);padding:8px 10px;border-radius:6px}
+.pgrid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
+.wfbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.wfres{margin-top:14px}.wfres table{width:100%;border-collapse:collapse}.wfres th{text-align:left;padding:4px 10px 4px 0;white-space:nowrap;vertical-align:top}.wfres td{padding:4px 0}
+.xp{margin-top:8px}.xp b{white-space:nowrap}.xp h4{margin:10px 0 4px;font-size:14px}.xp ul{margin:0;padding-left:18px}.xp li{margin:3px 0;line-height:1.45}
+.xp .lesson{margin:10px 0 0;padding:8px 10px;border-left:3px solid var(--line);background:rgba(127,127,127,.07);border-radius:4px}
+.ttag{display:inline-block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;padding:1px 6px;margin-right:4px;border-radius:3px;border:1px solid currentColor;opacity:.85}
+.theme{padding:12px 0;border-top:1px solid var(--line)}.theme:first-of-type{border-top:0}
+.theme .th{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}
+.theme p{margin:6px 0}
+.tbar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:6px}
+.tbar i{display:block;height:100%;background:var(--blue2);border-radius:0 4px 4px 0}
+.exs{display:flex;gap:6px;flex-wrap:wrap}
+.trend{width:100%;height:auto;display:block;font-size:12px}
+.trend text{fill:var(--mute)}.trend .gl{stroke:var(--line);stroke-width:1}
+.trend .dot{fill:var(--mute);fill-opacity:.55;stroke:var(--card);stroke-width:2}
+.trend .avg{fill:none;stroke:var(--blue2);stroke-width:2.5;stroke-linejoin:round}
+:root[data-theme=dark] .trend .avg{stroke:#8fb4ff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .trend .avg{stroke:#8fb4ff}}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:4px}
+.legend i{display:inline-block;vertical-align:middle;margin-right:6px}
+.ldot{width:9px;height:9px;border-radius:50%;background:var(--mute);opacity:.7}
+.lline{width:18px;height:3px;border-radius:2px;background:var(--blue2)}
+.prof{margin:0;display:grid;gap:10px}.prof dt{font-weight:700}.prof dd{margin:2px 0 0}
+.tb.pzbest{outline:4px solid #3ddc84;outline-offset:2px;opacity:1}.tb.pzmine{outline:4px solid #ff6b82;outline-offset:2px;opacity:1}
+@media(max-width:820px){.pgrid{grid-template-columns:1fr}.sum.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.reads{border-collapse:separate;border-spacing:2px;font-size:13px;width:100%}
+.reads th{font-weight:600;text-align:center;padding:2px}
+.reads tbody th{text-align:left;white-space:nowrap}
+.reads td{text-align:center;padding:5px 2px;border-radius:5px;background:color-mix(in srgb,var(--blue2) calc(var(--a,0)*85%),transparent);color:var(--ink);white-space:nowrap}
+.reads td.hi{color:#fff}
+.reads td.vd{color:var(--red);font-weight:700}
+.reads i{font-style:normal;font-size:13px;margin-left:1px}
+.reads i.up{color:inherit;font-weight:700}.reads i.dn{color:var(--red);font-weight:700}.reads td.hi i.dn{color:#ffd0d8}
+.pbar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:6px}
+.pbar i{display:block;height:100%;background:var(--blue2);transition:width .2s}
+.rvtop{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.rvtop h2{font-size:clamp(26px,3.4vw,38px)}
+.rvgrid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px}
+.ctrl{display:flex;gap:6px;align-items:center;margin-top:12px}
+.ctrl input{flex:1;min-width:60px;accent-color:#ffd23f;height:44px}
+.cap2{color:#fff;margin:8px 4px 0}
+.rt{display:inline-block;padding:3px;border-radius:8px;line-height:0}
+.rt.mine{background:#ff6b82}.rt.best{background:#3ddc84}
+.rv .snake>span.new .f{stroke:#ffc400;stroke-width:7}
+.grade{display:inline-block;padding:3px 9px;border-radius:99px;font-weight:700;font-size:13px;color:#111;white-space:nowrap}
+.g-best{background:#1d9a55;color:#fff}.g-good{background:#a6e3b9}.g-inacc{background:#ffd23f}.g-mist{background:#ff9a3d}.g-blun{background:var(--red);color:#fff}.g-f{background:var(--line);color:var(--ink)}
+.dlist{list-style:none;padding:0;margin:10px 0;display:grid;gap:6px}
+.dlist button{width:100%;text-align:left;min-height:44px;border:2px solid var(--line);background:var(--card);color:inherit;border-radius:10px;padding:8px 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:15px}
+.dlist button[aria-current]{border-color:var(--blue2);background:color-mix(in srgb,var(--blue2) 10%,var(--card))}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.sum div{background:var(--blue);color:#fff;border-radius:10px;padding:8px 10px}
+.sum b{display:block;font:26px "Archivo Black",sans-serif;line-height:1.1}
+.sum small{font-size:13px;opacity:.85}
+.cand{width:100%;border-collapse:collapse;font-size:14px;min-width:420px}
+.cand th,.cand td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.cand tr.me td{font-weight:700;color:var(--red)}
+@media(max-width:900px){.rvgrid{grid-template-columns:minmax(0,1fr)}}
+.snake{position:relative;width:100%}
+.snake>span{position:absolute;line-height:0}
+.snake>span[data-side]{cursor:pointer}
+.snake>span.new{z-index:2}
+.act{display:inline-flex;align-items:center;gap:5px;background:#fff;color:#111;border-radius:8px;padding:4px 7px;font-size:13px;font-weight:700;line-height:1.1;vertical-align:middle}
+.act small{font-size:13px;font-weight:500;opacity:.75}
+.act.pass{background:var(--red);color:#fff;flex-direction:column;gap:1px}
+.act.pass small{opacity:.9}
+.act.old{opacity:.5}
+.act.now{box-shadow:0 0 0 3px #ffd23f}
+.act.pop{animation:pop .45s}
+@keyframes pop{0%{transform:scale(.5)}70%{transform:scale(1.15)}}
+.seat.w .act,.seat.e .act{writing-mode:vertical-rl;padding:7px 4px}
+.seat.w .act{transform:rotate(180deg)}
+.seat.w .act.pop{animation:popw .45s}
+@keyframes popw{0%{transform:rotate(180deg) scale(.5)}70%{transform:rotate(180deg) scale(1.15)}}
+.hand .bar b{display:flex;align-items:center;gap:8px}
+svg.t.end .f{stroke:#ffc400;stroke-width:7}
+.backs .edge{display:block;width:16px;height:5px;border-radius:2px;background:linear-gradient(#ff7a8e,#b00d2b);box-shadow:0 1px 1px rgba(0,0,0,.5)}
+.seat.w .edge,.seat.e .edge{width:5px;height:16px;background:linear-gradient(90deg,#ff7a8e,#b00d2b)}
+.seat .nm{border:2px solid transparent}
+.seat.n .nm{border-color:#5d8ff0}.seat.w .nm,.seat.e .nm{border-color:var(--red)}
+.seat.turn .nm{background:#ffd23f;color:#111}
+.sidepick{display:flex;gap:10px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+.hand{background:var(--blue2);border-radius:14px;margin-top:12px;padding:12px;color:#fff}
+.hand .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}
+.hand button.tb{border:0;background:none;padding:4px;border-radius:8px;transition:transform .15s}
+.hand button.tb.can{outline:3px solid #ffd23f}
+.hand button.tb.can:hover{transform:translateY(-4px)}
+.hand button.tb.sel{background:#ffd23f}
+.hand button.tb.hint{outline:3px solid #7cf0a8;background:rgba(124,240,168,.3)}
+.hand button.tb:disabled{opacity:.55;cursor:default}
+.hand .bar{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.score{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.score div{flex:1;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px 14px}
+.score b{font:30px "Archivo Black",sans-serif;display:block;line-height:1.1}
+.score .us{border-color:var(--blue2)}
+.score small{color:var(--mute)}
+aside{display:grid;gap:14px;align-content:start}
+.box{border:2px solid var(--line);border-radius:14px;padding:14px;background:var(--card)}
+.box h3{font-size:17px;margin-bottom:6px}
+.coach{border-color:var(--blue2)}
+.coach p{margin:6px 0}
+.trk{display:grid;gap:4px;font-size:14px}
+.trk div{display:grid;grid-template-columns:26px minmax(0,1fr) 36px;gap:8px;align-items:center}
+.trk span{height:10px;background:var(--line);border-radius:5px;overflow:hidden}
+.trk span i{display:block;height:100%;background:var(--blue2)}
+.trk .out i{background:var(--red)}
+.log{list-style:none;margin:0;padding:0;font-size:14px;max-height:220px;overflow:auto;display:grid;gap:4px}
+.log li{border-bottom:1px solid var(--line);padding-bottom:4px}
+.opts2{display:grid;gap:8px;font-size:15px}
+.opts2 label{display:flex;gap:8px;align-items:center;min-height:32px}
+.opts2 input{width:20px;height:20px}
+.opts2 select{font:inherit;font-size:16px;padding:6px;border-radius:8px}
+dialog{border:0;border-radius:18px;padding:0;max-width:min(520px,92vw);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(5,15,40,.6)}
+dialog .hd{background:var(--blue);color:#fff;padding:18px 22px}
+dialog .hd h2{font-size:30px}
+dialog .bd{padding:16px 22px 22px}
+dialog table{width:100%;border-collapse:collapse;margin:8px 0}
+dialog td{padding:5px 0;border-bottom:1px solid var(--line)}
+dialog td:last-child{text-align:right;font-weight:600}
+.rules{columns:2 340px;column-gap:40px}
+.rules div{break-inside:avoid;margin-bottom:22px}
+.rules h3{font-size:20px;margin-bottom:6px;color:var(--blue2)}
+:root[data-theme=dark] .rules h3{color:#8fb4ff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .rules h3{color:#8fb4ff}}
+.small{font-size:13px;color:var(--mute)}
+@media(max-width:900px){.play{grid-template-columns:minmax(0,1fr)}.learn{grid-template-columns:minmax(0,1fr)}
+.lessons{grid-auto-flow:column;grid-auto-columns:max-content;overflow-x:auto;padding-bottom:6px}}
+@media(max-width:600px){.felt{padding:8px}.table{padding:8px;gap:4px}
+.seat .nm{font-size:13px;white-space:normal;text-align:center;line-height:1.2;padding:3px 8px}
+.board{padding:4px;gap:3px}
+nav a{padding:10px 12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+ <div class="top">
+  <div><h1>Dominó <span>dominicano</span></h1><p>Learn the rules, then play a hand with a coach at your side.</p></div>
+  <nav id="nav"><a href="#learn">Learn</a><a href="#play">Play</a><a href="#practice">Practice</a><a href="#progress">Progress</a><a href="#rules">Rules</a></nav>
+ </div>
+</header>
+<main>
+ <section id="v-learn">
+  <div class="learn">
+   <ol class="lessons" id="lessonList"></ol>
+   <article class="lesson" id="lesson"></article>
+  </div>
+ </section>
+
+ <section id="v-play" hidden>
+  <div class="score" id="score"></div>
+  <div id="review" hidden></div>
+  <div class="play" id="playMain">
+   <div>
+    <div class="felt">
+     <div class="table" id="table"></div>
+     <div class="hand" id="hand"></div>
+    </div>
+   </div>
+   <aside>
+    <div class="box coach"><h3>Coach</h3><div id="coach"></div>
+     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn" id="hintBtn">Hint</button><button class="btn ghost" id="newBtn">New game</button></div></div>
+    <div class="box"><h3>Tile tracker</h3><p class="small" style="margin:0 0 6px">Each number appears on 7 tiles. Bars count the ones you can see: the board plus your hand.</p><div class="trk" id="trk"></div><div id="voids" class="small" style="margin-top:8px"></div></div>
+    <div class="box"><h3>Reading the table</h3><p class="small" style="margin:0 0 6px">How many tiles of each number each player probably holds, judged only from what you've seen. ▲ and ▼ mark where their plays have moved the estimate. × means a pass proved they have none.</p><div id="reads"></div></div>
+    <div class="box"><h3>Table talk</h3><ul class="log" id="log"></ul></div>
+    <div class="box"><h3>Table rules</h3>
+     <div class="opts2">
+      <label><input type="checkbox" id="o-track" checked> Track my progress</label>
+      <p class="small" style="margin:0">Each finished hand is analyzed in the background and saved, privately, for the Progress and Practice pages.</p>
+      <label>Rivals play <select id="o-rivals"><option value="casual">Casual</option><option value="strong">Strong</option></select></label>
+      <label>Analysis depth <select id="o-depth"><option value="10000">Quick: 10,000 deals</option><option value="30000">Deep: 30,000 deals</option><option value="100000">Ultra: 100,000 deals</option></select></label>
+      <p class="small" style="margin:0">Hints and hand reviews test every legal play on the same simulated deals, each consistent with every pass so far, and play every deal to the end. Weak plays are dropped early, so the leading moves get the full number of deals. Yuli, and Strong rivals, use a faster version of the same engine. Set rivals to Strong for an even fight.</p>
+      <label>Play to <select id="o-target"><option>100</option><option>150</option><option selected>200</option></select> points</label>
+      <label><input type="checkbox" id="o-capi" checked> Capicúa bonus <select id="o-capiPts" aria-label="Capicúa bonus points"><option>25</option><option>30</option><option>50</option></select></label>
+      <label><input type="checkbox" id="o-chu" checked> Chuchazo bonus <select id="o-chuPts" aria-label="Chuchazo bonus points"><option>25</option><option>30</option><option>50</option></select></label>
+      <label><input type="checkbox" id="o-pase"> Pase corrido bonus (+25)</label>
+      <label><input type="checkbox" id="o-open"> Show everyone's tiles (study mode)</label>
+      <label>Computer speed <select id="o-speed"><option value="1300">Slow</option><option value="800" selected>Normal</option><option value="350">Fast</option></select></label>
+     </div></div>
+   </aside>
+  </div>
+ </section>
+
+ <section id="v-practice" hidden><div id="pzBody"></div></section>
+ <section id="v-progress" hidden><div id="progBody"></div></section>
+
+ <section id="v-rules" hidden>
+  <h2 style="font-size:clamp(28px,3.6vw,42px);margin-bottom:18px">Rules at a glance</h2>
+  <div class="rules" id="rulesBody"></div>
+ </section>
+</main>
+
+<dialog id="dlg"><div class="hd"><h2 id="dTitle"></h2></div><div class="bd" id="dBody"></div></dialog>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+/* ---------- tiles ---------- */
+const P={0:[],1:[[25,25]],2:[[14,14],[36,36]],3:[[14,14],[25,25],[36,36]],4:[[14,14],[36,14],[14,36],[36,36]],5:[[14,14],[36,14],[25,25],[14,36],[36,36]],6:[[14,12],[14,25],[14,38],[36,12],[36,25],[36,38]]};
+function pips(n,dx,dy,rot){return P[n].map(([x,y])=>rot?`<circle cx="${dx+y}" cy="${dy+x}" r="4.6"/>`:`<circle cx="${dx+x}" cy="${dy+y}" r="4.6"/>`).join('')}
+function tile(a,b,o={}){const v=o.v,s=o.s||28;const w=v?s:s*2,h=v?s*2:s;
+ const body=v?`<rect class="f" x="1" y="1" width="48" height="98" rx="7"/><line class="d" x1="8" y1="50" x2="42" y2="50"/>${pips(a,0,0,0)}${pips(b,0,50,0)}`
+  :`<rect class="f" x="1" y="1" width="98" height="48" rx="7"/><line class="d" x1="50" y1="8" x2="50" y2="42"/>${pips(a,0,0,1)}${pips(b,50,0,1)}`;
+ return `<svg class="t ${o.c||''}" width="${w}" height="${h}" viewBox="0 0 ${v?'50 100':'100 50'}" role="img" aria-label="${a}-${b}">${body}</svg>`}
+function back(v,s=16){const w=v?s*2:s,h=v?s:s*2;return `<svg class="t" width="${w}" height="${h}" viewBox="0 0 ${v?'100 50':'50 100'}" aria-hidden="true"><rect class="bk" x="1" y="1" width="${v?98:48}" height="${v?48:98}" rx="7"/></svg>`}
+const T=(a,b,o)=>tile(a,b,o);
+
+/* ---------- names ---------- */
+const NAMES=['You','Toño','Yuli','Chichí'];
+const ROLE=['','right rival','your partner','left rival'];
+const team=p=>p%2;
+
+/* ---------- lessons ---------- */
+const all=[];for(let i=0;i<=6;i++)for(let j=i;j<=6;j++)all.push([j,i]);
+const LESSONS=[
+{t:'The tiles',h:`<h2>28 tiles, numbers 0 to 6</h2>
+<p>Dominican dominoes uses a standard <b>double-six</b> set: every pair of numbers from 0 (blank) to 6 appears exactly once, which gives 28 tiles.</p>
+<div class="big">${all.map(([a,b])=>T(a,b,{s:22,v:a===b})).join('')}<p class="cap">The full set. The seven doubles stand upright.</p></div>
+<p>Two facts you'll use in every hand:</p>
+<ul><li><b>Each number appears on 7 tiles.</b> For example, the 5s are 5-0, 5-1, 5-2, 5-3, 5-4, 5-5 and 5-6. Once you've seen all seven, nobody can play a 5 again.</li>
+<li><b>The set holds 168 pips in total.</b> That's the maximum you can win in a single hand.</li></ul>`,
+quiz:{q:'How many tiles have a 3 on them?',o:['6','7','8','14'],a:1,w:'Seven: 3-0, 3-1, 3-2, 3-3, 3-4, 3-5 and 3-6. The double counts only once.'}},
+{t:'Teams & seats',h:`<h2>Four players, two teams</h2>
+<p>The game is played by <b>four players in two pairs</b>. Partners sit across from each other, so turns alternate between teams.</p>
+<div class="big wood"><svg viewBox="0 0 300 220" width="300" height="220" aria-label="Seating diagram"><rect x="70" y="45" width="160" height="130" rx="14" fill="rgba(0,0,0,.25)"/>
+<g font-family="Work Sans" font-size="14" text-anchor="middle" fill="#fff"><circle cx="150" cy="22" r="18" fill="#0f4aa3"/><text x="150" y="27">Yuli</text>
+<circle cx="150" cy="198" r="18" fill="#0f4aa3"/><text x="150" y="203">You</text>
+<circle cx="35" cy="110" r="22" fill="#d21034"/><text x="35" y="115" font-size="12">Chichí</text>
+<circle cx="265" cy="110" r="22" fill="#d21034"/><text x="265" y="115" font-size="12">Toño</text>
+<text x="150" y="105" font-size="13">play passes to</text><text x="150" y="123" font-size="13">the right ↺</text></g></svg>
+<p class="cap">Blue team: you and Yuli. Red team: Toño and Chichí.</p></div>
+<p>Play moves <b>to the right (counter-clockwise)</b>: you, then Toño, then your partner Yuli, then Chichí. You never talk about your tiles. Partners communicate only through what they play and what they pass on.</p>`},
+{t:'The deal',h:`<h2>Seven each, nothing left over</h2>
+<p>The tiles are shuffled face down (players call it <i>la sopa</i>), and each player takes <b>7 tiles</b>. With 4 × 7 = 28, the whole set is dealt. <b>There's no boneyard and nobody draws.</b> If you can't play, you pass.</p>
+<div class="big wood">${[[6,4],[5,5],[3,1],[6,2],[0,0],[4,3],[2,1]].map(([a,b])=>T(a,b,{s:26,v:a===b})).join('')}<p class="cap">A sample hand. Stand your tiles up so nobody else can see them.</p></div>
+<p>Because every tile is in someone's hand, good players can work out who holds what as the hand goes on. That's the real skill of the Dominican game.</p>`},
+{t:'La salida',h:`<h2>Who goes first: la salida</h2>
+<p>In the <b>first hand</b> of a game, the player with the <b>double six</b> must open with it. That first play is called <i>la salida</i>.</p>
+<div class="big wood">${T(6,6,{s:34,v:1})}<p class="cap">Opening a new game: the double six.</p></div>
+<p>In <b>every later hand</b>, the player who won the previous hand opens, and they may lead with <b>any tile</b>. A good lead is a tile from your strongest number, the one you hold the most of. More on that in Strategy.</p>`},
+{t:'Playing a tile',h:`<h2>Match an open end</h2>
+<p>On your turn, place one tile so it matches the number at <b>either open end</b> of the line. Doubles go crosswise.</p>
+<div class="big wood">${T(2,6,{s:30})}${T(6,6,{s:30,v:1})}${T(6,5,{s:30})}${T(5,3,{s:30})}<p class="cap">The open ends here are 2 (left) and 3 (right).</p></div>
+<p>If you can play, you must. If you can't, you say <b>"paso"</b> (I pass), and play moves on. Passing gives information away: the table now knows you have no tile with either end number.</p>`,
+quiz:{q:'The ends are 5 and 2. Which tile can you play?',tiles:[[3,4],[2,6],[1,1],[4,0]],a:1,w:'The 2-6 matches the 2 end. The others have neither a 5 nor a 2.'}},
+{t:'Dominó!',h:`<h2>Going out wins the hand</h2>
+<p>The first player to play their last tile calls <b>"¡Dominó!"</b> and wins the hand <b>for their team</b>.</p>
+<p>Scoring is the heart of the Dominican game: the winning team scores <b>every pip left in every other hand, including the winner's partner's</b>. So you want to go out while the others are holding heavy tiles.</p>
+<div class="big wood">${T(6,4,{s:26})}${T(2,2,{s:26,v:1})}<span style="width:20px"></span>${T(5,3,{s:26})}<span style="width:20px"></span>${T(1,0,{s:26})}<p class="cap">Tiles left after Yuli goes out: Toño 6-4 and 2-2, Chichí 5-3, you 1-0.</p></div>`,
+quiz:{q:'Yuli went out. Using the tiles above, how many points does your team score?',o:['18','22','23','40'],a:2,w:'(6+4) + (2+2) + (5+3) + (1+0) = 23. Your own leftover tile counts toward your team too.'}},
+{t:'Tranque',h:`<h2>Tranque: the blocked game</h2>
+<p>Sometimes nobody can play: every tile with either end number has already been played. The hand is <b>trancado</b> (locked).</p>
+<p>Everyone then counts the pips in their hand. The <b>player with the lowest count wins</b>, and their team takes <b>all the pips</b> in every hand. If players from opposite teams tie for lowest, this coach scores the hand as a tie and nobody scores. Tables differ on this point, so agree on it before you play.</p>
+<div class="big wood">${T(4,4,{s:24,v:1})}${T(4,1,{s:24})}${T(1,5,{s:24})}${T(5,4,{s:24})}<p class="cap">Both ends show 4. If all seven 4s are out, the hand is locked.</p></div>
+<p>Closing a hand on purpose can be a strong move, as long as you're confident your team has the lowest count.</p>`,
+quiz:{q:'Tranque! Counts: you 12, Toño 9, Yuli 15, Chichí 11. Who scores?',o:['Your team','Toño\'s team','Nobody'],a:1,w:'Toño has the single lowest count (9), so his team scores 12 + 9 + 15 + 11 = 47.'}},
+{t:'Bonuses',h:`<h2>Capicúa, chuchazo and pase corrido</h2>
+<p><b>Capicúa</b>: you win with a final tile that fits <b>both</b> ends, and the two ends were different numbers. Most tables add a <b>25-point bonus</b>.</p>
+<div class="big wood">${T(3,1,{s:26,c:'end'})}${T(1,6,{s:26})}${T(6,5,{s:26})}<span style="width:16px"></span>${T(3,5,{s:30})}<p class="cap">Ends 3 and 5, and your last tile is the 3-5. ¡Capicúa!</p></div>
+<p><b>Chuchazo</b>: the double blank is called <i>la chucha</i>. If you go out by playing it as your last tile, that's a <b>chuchazo</b>, and most tables add a <b>25-point bonus</b> as well. It's hard to pull off: the 0-0 only fits a blank end, so you have to keep a 0 open until the very end.</p>
+<div class="big wood">${T(4,2,{s:26})}${T(2,0,{s:26,c:'end'})}<span style="width:16px"></span>${T(0,0,{s:30,v:1})}<p class="cap">A blank is open, and your last tile is the 0-0. ¡Chuchazo!</p></div>
+<p>The bonus goes on top of the pips your team collects. Some tables pay 30 or 50 instead of 25, so you can change the amounts under Table rules on the Play tab.</p>
+<p><b>Pase corrido</b>: you play, and the other three players all pass back to you. Many tables give that team 25 points too. You can turn each bonus on or off under Table rules.</p>
+<p>The first team to reach <b>200 points</b> wins the game. Some tables play to 100 or 150.</p>`,
+quiz:{q:'You go out with the 0-0. The tiles left in the other hands add up to 31 pips. With 25-point bonuses, how many points does your team score?',o:['31','56','25','81'],a:1,w:'31 pips plus the 25-point chuchazo bonus makes 56.'}},
+{t:'Reading the table',h:`<h2>Every pass is a clue</h2>
+<p>When someone passes, they've told you they have <b>no tile with either end number</b>. Strong players remember every pass for the rest of the hand.</p>
+<ul><li><b>Lock out a rival</b>: if Toño passed on 4s, leaving a 4 at an end means he probably has to pass again.</li>
+<li><b>Feed your partner</b>: if Yuli led with 5s, Yuli is likely strong in 5s. Keep a 5 open for her.</li>
+<li><b>Don't starve your partner</b>: avoid leaving a number your partner has already passed on.</li>
+<li><b>Count to seven</b>: once six tiles of a number are visible, you know exactly who could hold the seventh.</li>
+<li><b>Read the choices, not just the passes</b>: a player's lead usually shows their strongest number. When someone has a choice and keeps a number open, they probably hold more of it. When they play away from a number, they may be short in it. These are likelihoods, not certainties, so weigh them and keep updating.</li></ul>
+<p>The Play tab's tracker and Table talk log do this bookkeeping for you while you learn.</p>`,
+quiz:{q:'Toño passed when the ends were 4 and 1. What do you know for sure?',o:['He has no 4s and no 1s','He has only doubles','He has no 4s but might have 1s'],a:0,w:'A pass means no tile matches either end, so he holds neither 4s nor 1s.'}},
+{t:'Strategy basics',h:`<h2>Six habits of good players</h2>
+<ol><li><b>Lead with your strongest number.</b> If you hold four 5s, open with a 5 so you control that end.</li>
+<li><b>Get rid of doubles early.</b> A double matches only one number, so it can get stuck in your hand.</li>
+<li><b>Dump heavy tiles</b> (the 6s and 5s) when you can. If a rival goes out, they cost your team points.</li>
+<li><b>Keep options.</b> Prefer plays that leave numbers you still hold at the ends.</li>
+<li><b>Play for your team.</b> Help your partner when they look strong, and block the rivals' numbers.</li>
+<li><b>Think about tranque.</b> When your team's hands are light, locking the game can win the hand.</li></ol>
+<ul class="vocab"><li><b>Salida</b>The opening play</li><li><b>Paso</b>"I pass"</li><li><b>¡Dominó!</b>"I'm out!"</li><li><b>Tranque</b>A locked game</li><li><b>Capicúa</b>Last tile fits both ends</li><li><b>La chucha</b>The double blank, 0-0</li><li><b>Chuchazo</b>Going out with la chucha</li><li><b>Pase corrido</b>All three others pass to you</li><li><b>La sopa</b>Shuffling the tiles face down</li><li><b>Compañero</b>Your partner</li></ul>`}
+];
+
+/* ---------- state ---------- */
+let S={tab:'learn',les:0,done:[],qa:{},opt:{track:true,rivals:'casual',depth:30000,target:200,capi:true,capiPts:25,chu:true,chuPts:25,pase:false,open:false,speed:800},G:null};
+let timer=null,hintIdx=null;
+
+/* ---------- learn view ---------- */
+function renderLessons(){
+ $('lessonList').innerHTML=LESSONS.map((l,i)=>`<li class="${S.done.includes(i)?'done':''}"><button data-l="${i}" ${i===S.les?'aria-current="true"':''}><i>${S.done.includes(i)?'✓':i+1}</i>${l.t}</button></li>`).join('');
+ const L=LESSONS[S.les];let q='';
+ if(L.quiz){const z=L.quiz,ans=S.qa[S.les];
+  const opts=(z.tiles||z.o).map((o,i)=>{const cls=ans==null?'':(i===z.a?'ok':(i===ans?'no':''));return `<button data-q="${i}" class="${cls}">${z.tiles?T(o[0],o[1],{s:22}):o}</button>`}).join('');
+  q=`<div class="quiz"><h3>Quick check</h3><p style="margin:0">${z.q}</p><div class="opts">${opts}</div>${ans==null?'':`<p class="fb">${ans===z.a?'✓ Right. ':'Not quite. '}${z.w}</p>`}</div>`}
+ const last=S.les===LESSONS.length-1;
+ $('lesson').innerHTML=L.h+q+`<div class="pager"><button class="btn ghost" id="prevL" ${S.les?'':'disabled'}>Previous</button>${last?'<button class="btn red" id="goPlay">Play a practice game</button>':'<button class="btn" id="nextL">Next lesson</button>'}</div>`;
+}
+$('lessonList').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b){S.les=+b.dataset.l;renderLessons();$('lesson').scrollIntoView({block:'nearest'})}});
+$('lesson').addEventListener('click',e=>{
+ const q=e.target.closest('[data-q]');
+ if(q&&S.qa[S.les]==null){S.qa[S.les]=+q.dataset.q;markDone(S.les);renderLessons();return}
+ if(e.target.id==='nextL'){markDone(S.les);S.les++;renderLessons();window.scrollTo({top:0})}
+ if(e.target.id==='prevL'){S.les--;renderLessons();window.scrollTo({top:0})}
+ if(e.target.id==='goPlay'){markDone(S.les);location.hash='play'}
+});
+function markDone(i){if(!S.done.includes(i))S.done.push(i)}
+
+/* ---------- rules view ---------- */
+$('rulesBody').innerHTML=[
+['Equipment','A double-six set of 28 tiles. Each number from 0 to 6 appears on 7 tiles, 168 pips in all.'],
+['Players','Four players in two teams. Partners sit opposite each other, and play goes to the right (counter-clockwise).'],
+['Deal','Shuffle face down. Each player takes 7 tiles, so the whole set is dealt. Nobody draws.'],
+['Opening','In the first hand, the double six opens. After that, the winner of the previous hand leads with any tile.'],
+['Turns','Play a tile that matches an open end. If you can\'t play, you pass. You may not pass if you have a legal play.'],
+['Winning a hand','The first player out wins the hand for their team, which scores the pips left in all other hands, including the partner\'s.'],
+['Tranque','When nobody can play, the lowest individual pip count wins and that team scores all remaining pips. Tables handle ties differently; this coach scores a tie between teams as zero.'],
+['Capicúa','You win the hand with a tile that fits both ends, and the two ends were different numbers. Your team scores the pips plus a bonus, usually 25.'],
+['Chuchazo','You win the hand by playing the double blank (la chucha, 0-0) as your last tile. Your team scores the pips plus a bonus, usually 25. A 0-0 can\'t be a capicúa, so the two bonuses never stack.'],
+['Pase corrido (optional)','You play and all three others pass back to you. Add 25.'],
+['Game','The first team to reach 200 points wins. Some tables play to 100 or 150.']
+].map(([h,p])=>`<div><h3>${h}</h3><p style="margin:0">${p}</p></div>`).join('');
+
+/* ---------- game engine ---------- */
+const pipSum=h=>h.reduce((s,t)=>s+t[0]+t[1],0);
+function newGame(){S.G={scores:[0,0],hand:0,lastWinner:null};newHand()}
+function newHand(){
+ const g=S.G,deck=all.map(t=>t.slice());
+ for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}
+ g.hands=[0,1,2,3].map(p=>deck.slice(p*7,p*7+7).sort((a,b)=>(b[0]+b[1])-(a[0]+a[1])));
+ g.chain=[];g.leftN=0;g.acts=[null,null,null,null];g.seq=0;g.last=null;g.voids=[[],[],[],[]];g.passes=0;g.lastPlayer=null;g.log=[];g.over=false;g.result=null;g.pick=null;g.hand++;g.coachMsg='';
+ if(g.lastWinner==null){g.turn=g.hands.findIndex(h=>h.some(t=>t[0]===6&&t[1]===6));g.mustDouble=true;
+  say(`Hand ${g.hand}. ${who(g.turn)} ${g.turn?'has':'have'} the double six and must open with it.`)}
+ else{g.turn=g.lastWinner;g.mustDouble=false;say(`Hand ${g.hand}. ${who(g.turn)} won the last hand, so ${g.turn?'they lead':'you lead'} with any tile.`)}
+ if(g.hist&&g.hist.acts.length)g.prevHist=g.hist;
+ g.hist={hand:g.hand,start:g.hands.map(h=>h.map(t=>t.slice())),first:g.turn,mustDouble:g.mustDouble,acts:[],an:{},title:''};
+ hintIdx=null;render();step();
+}
+const who=p=>p===0?'You':NAMES[p];
+function say(m){S.G.log.unshift(m);if(S.G.log.length>60)S.G.log.pop()}
+function ends(g=S.G){const c=g.chain;return c.length?[c[0][0],c[c.length-1][1]]:null}
+function movesFor(p,g=S.G){const h=g.hands[p],E=ends(g),out=[];
+ h.forEach((t,i)=>{
+  if(!E){if(!g.mustDouble||(t[0]===6&&t[1]===6))out.push({i,side:'R'});return}
+  const L=t[0]===E[0]||t[1]===E[0],R=t[0]===E[1]||t[1]===E[1];
+  if(L)out.push({i,side:'L'});if(R&&!(L&&E[0]===E[1]))out.push({i,side:'R'})});
+ return out}
+function place(t,side,g=S.G){const E=ends(g);
+ if(!E){g.chain.push([t[0],t[1]]);return}
+ if(side==='L'){const o=t[0]===E[0]?t[1]:t[0];g.chain.unshift([o,E[0]]);g.leftN=(g.leftN||0)+1}
+ else{const o=t[0]===E[1]?t[1]:t[0];g.chain.push([E[1],o])}}
+
+/* evaluation used by both AI and coach */
+function evalMove(p,m,g=S.G){
+ const t=g.hands[p][m.i],E=ends(g),rest=g.hands[p].filter((_,k)=>k!==m.i);
+ let ne;if(!E)ne=[t[0],t[1]];else{const end=m.side==='L'?E[0]:E[1];const o=t[0]===end?t[1]:t[0];ne=m.side==='L'?[o,E[1]]:[E[0],o]}
+ const parts={};parts.heavy=(t[0]+t[1])*1;if(t[0]===t[1])parts.dbl=9;
+ const ctrl=rest.filter(x=>ne.includes(x[0])||ne.includes(x[1])).length;parts.ctrl=ctrl*3;
+ if(!rest.length)parts.win=1000;
+ const partner=(p+2)%4,opp=[(p+1)%4,(p+3)%4];let blk=0,starve=0,feed=0;
+ for(const n of new Set(ne)){for(const o of opp)if(g.voids[o].includes(n))blk+=5;if(g.voids[partner].includes(n))starve-=6}
+ if(E&&g.chain.length){const pf=partnerFav(partner,g);if(pf!=null&&ne.includes(pf))feed=4}
+ if(blk)parts.blk=blk;if(starve)parts.starve=starve;if(feed)parts.feed=feed;
+ return{score:Object.values(parts).reduce((a,b)=>a+b,0),parts,ne,t}}
+function partnerFav(p,g=S.G){return g.lead&&g.lead.p===p?g.lead.n:null}
+function best(p){const ms=movesFor(p);let b=null;for(const m of ms){const e=evalMove(p,m);if(!b||e.score>b.e.score)b={m,e}}return b}
+function reason(p,b,g=S.G){const P=b.e.parts,t=b.e.t,E=ends(g),pn=NAMES[(p+2)%4];
+ if(P.win)return'It\'s your last tile. Go out!';
+ if(!E){const counts=[0,1,2,3,4,5,6].map(n=>g.hands[p].filter(x=>x[0]===n||x[1]===n).length);const n=counts[t[0]]>=counts[t[1]]?t[0]:t[1];
+  return `You hold ${counts[n]} tiles with ${n}${t[0]===t[1]?', and this is a double you\'d like to get rid of':''}. Leading your strong number keeps you in control.`}
+ const r=[];
+ if(P.blk){const n=[...new Set(b.e.ne)];r.push(`it leaves ${n.join(' and ')} open, and a rival has already passed on ${n.length>1?'one of those numbers':'that number'}`)}
+ if(P.dbl)r.push('doubles are hard to place later, so get rid of them early');
+ if(P.ctrl>=6)r.push(`you'll still hold ${P.ctrl/3} tiles that match the new ends`);
+ if(P.feed)r.push(`it keeps ${pn}'s lead number open`);
+ if(P.heavy>=9&&r.length<2)r.push(`it unloads ${t[0]+t[1]} pips you don't want to be caught holding`);
+ if(!r.length)r.push('it leaves you the most options next turn');
+ return r.slice(0,2).join(', and ').replace(/^./,c=>c.toUpperCase())+'.'}
+
+/* ---------- advanced strategy: simulate the rest of the hand ----------
+ For each legal move, deal the unseen tiles many times (respecting hand sizes and every pass so far),
+ play each deal to the end with a quick greedy policy, and keep the move with the best average result. */
+function rng32(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuffle(a,rnd=Math.random){for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function dealSample(p,g=S.G,rnd=Math.random){
+ const mine=g.hands[p],seen=new Set(g.chain.map(tkey).concat(mine.map(tkey)));
+ const unk=all.filter(t=>!seen.has(tkey(t))),others=[0,1,2,3].filter(q=>q!==p);
+ const okFor=(q,t)=>!g.voids[q].includes(t[0])&&!g.voids[q].includes(t[1]);
+ for(let tries=0;tries<60;tries++){
+  const cap=[0,0,0,0],H=[[],[],[],[]];others.forEach(q=>cap[q]=g.hands[q].length);
+  const order=shuffle(unk.slice(),rnd).sort((a,b)=>others.filter(q=>okFor(q,a)).length-others.filter(q=>okFor(q,b)).length);
+  let ok=true;
+  for(const t of order){const c=others.filter(q=>cap[q]>0&&(tries<50?okFor(q,t):true));
+   if(!c.length){ok=false;break}
+   let r=rnd()*c.reduce((s,q)=>s+cap[q],0),q=c[0];for(const x of c){r-=cap[x];if(r<0){q=x;break}}
+   H[q].push(t);cap[q]--}
+  if(ok){H[p]=mine.slice();return H}}
+ return null}
+/* Rollout policy. Each simulated player: unloads pips, dumps doubles, keeps options, blocks the next rival,
+ avoids starving the partner, and understands a tranque: it closes the game only when its team would win the count. */
+function quick(h,L,R,H,turn){let best=null,bs=-1e9;const nx=H&&H[(turn+1)%4],pa=H&&H[(turn+2)%4];
+ const fits=(hh,a,b)=>hh.some(x=>x[0]===a||x[1]===a||x[0]===b||x[1]===b);
+ h.forEach((t,i)=>{for(const side of['L','R']){const e=side==='L'?L:R;if(t[0]!==e&&t[1]!==e)continue;if(side==='R'&&L===R&&(t[0]===L||t[1]===L))continue;
+  const o=t[0]===e?t[1]:t[0],nL=side==='L'?o:L,nR=side==='R'?o:R;let s=t[0]+t[1]+(t[0]===t[1]?8:0);
+  for(let k=0;k<h.length;k++)if(k!==i){const x=h[k];if(x[0]===nL||x[1]===nL||x[0]===nR||x[1]===nR)s+=2}
+  if(h.length===1)s+=1000;
+  else if(H&&QW[2]){let open=false;
+   for(let q=0;q<4&&!open;q++){const hh=H[q];for(let k=0;k<hh.length;k++){if(hh===h&&k===i)continue;const x=hh[k];if(x[0]===nL||x[1]===nL||x[0]===nR||x[1]===nR){open=true;break}}}
+   if(!open){const c=H.map(pipSum);c[turn]-=t[0]+t[1];const mine=Math.min(c[turn%2],c[turn%2+2]),theirs=Math.min(c[1-turn%2],c[3-turn%2]);
+    s+=mine<theirs?QW[2]:mine>theirs?-QW[2]:-5}
+   else{if(nx&&!fits(nx,nL,nR))s+=QW[0];if(pa&&pa.length&&!fits(pa,nL,nR))s-=QW[1]}}
+  else{if(nx&&!fits(nx,nL,nR))s+=QW[0];if(pa&&pa.length&&!fits(pa,nL,nR))s-=QW[1]}
+  if(s>bs){bs=s;best={i,side}}}});return best}
+const QW=[6,4,60];
+function rollout(H,L,R,turn){let passes=0;
+ for(let n=0;n<60;n++){const h=H[turn],m=quick(h,L,R,H,turn);
+  if(!m){if(++passes>=4){const c=H.map(pipSum),min=Math.min(...c),low=[0,1,2,3].filter(i=>c[i]===min),ts=new Set(low.map(team));
+    return ts.size===1?[team(low[0]),c.reduce((a,b)=>a+b,0)]:[null,0]}}
+  else{const t=h[m.i],e=m.side==='L'?L:R,o=t[0]===e?t[1]:t[0];
+   const capi=h.length===1&&L!==R&&((t[0]===L&&t[1]===R)||(t[0]===R&&t[1]===L));
+   h.splice(m.i,1);if(m.side==='L')L=o;else R=o;passes=0;
+   if(!h.length){let b=0;if(capi&&S.opt.capi)b=+S.opt.capiPts;if(t[0]===0&&t[1]===0&&S.opt.chu)b=+S.opt.chuPts;
+    return[team(turn),H.reduce((s,x)=>s+pipSum(x),0)+b]}}
+  turn=(turn+1)%4}
+ return[null,0]}
+/* ---------- reading the table: inference from players' choices ----------
+ Every play another player made is evidence about their hand. Under a model of sensible play (lead your strong
+ number; otherwise unload pips and doubles and keep numbers you hold open), each sampled deal gets a weight equal to
+ the probability that those players, holding those tiles, would have made exactly the plays we saw.
+ A floor (INF.eps) keeps any single surprising play from ruling a deal out; passes stay hard constraints. */
+const INF={on:true,beta:0.25,eps:0.12};
+function buildObs(p,g){const h=g.hist;if(!h||!INF.on)return[];
+ const acts=h.acts,obs=[];let E=null,first=true;
+ acts.forEach((a,j)=>{if(a.k!=='p')return;
+  if(a.p!==p&&!(first&&h.mustDouble))obs.push({q:a.p,E:E?E.slice():null,t:a.t,j});
+  if(!E)E=[a.t[0],a.t[1]];else{const e=a.side==='L'?E[0]:E[1],o=a.t[0]===e?a.t[1]:a.t[0];if(a.side==='L')E[0]=o;else E[1]=o}
+  first=false});
+ for(const o of obs)o.add=acts.filter((a,jj)=>jj>=o.j&&a.p===o.q&&a.k==='p').map(a=>a.t);
+ return obs}
+function choiceScore(hand,t,E,ti){
+ if(!E){const c=[0,0,0,0,0,0,0];for(const x of hand){c[x[0]]++;if(x[1]!==x[0])c[x[1]]++}return 4*Math.max(c[t[0]],c[t[1]])+0.5*(t[0]+t[1])+(t[0]===t[1]?5:0)}
+ return t[0]+t[1]+(t[0]===t[1]?8:0)+2*hand.reduce((s,x,k)=>s+(k!==ti&&(x[0]===E[0]||x[1]===E[0]||x[0]===E[1]||x[1]===E[1])?1:0),0)}
+function dealWeight(d,obs){let lw=0;
+ for(const o of obs){const hand=d[o.q].concat(o.add),E=o.E,cand=[];
+  hand.forEach((t,i)=>{if(!E){cand.push([t,i,null]);return}
+   for(const side of[0,1]){const e=E[side];if(t[0]!==e&&t[1]!==e)continue;if(side===1&&E[0]===E[1])continue;
+    const oth=t[0]===e?t[1]:t[0],nE=side?[E[0],oth]:[oth,E[1]];cand.push([t,i,nE])}});
+  if(cand.length<2)continue;
+  let z=0,so=null;const sc=cand.map(([t,i,nE])=>{const s=Math.exp(INF.beta*choiceScore(hand,t,nE,i));z+=s;if(t[0]===o.t[0]&&t[1]===o.t[1]&&so==null)so=s;return s});
+  if(so==null)continue;
+  lw+=Math.log((1-INF.eps)*so/z+INF.eps/cand.length)}
+ return Math.exp(lw)}
+/* expected number of tiles of each number each other player holds, from p's point of view; with and without reads */
+function readTable(p,g,M=700){const obs=buildObs(p,g),post=[],prior=[];let W=0,N=0;
+ for(let q=0;q<4;q++){post.push([0,0,0,0,0,0,0]);prior.push([0,0,0,0,0,0,0])}
+ for(let k=0;k<M;k++){const d=dealSample(p,g);if(!d)continue;const w=dealWeight(d,obs);W+=w;N++;
+  for(let q=0;q<4;q++)if(q!==p)for(const t of d[q]){post[q][t[0]]+=w;prior[q][t[0]]++;if(t[1]!==t[0]){post[q][t[1]]+=w;prior[q][t[1]]++}}}
+ if(!N)return null;for(let q=0;q<4;q++)for(let n=0;n<7;n++){post[q][n]/=W||1;prior[q][n]/=N}
+ return{post,prior,ess:W}}
+
+/* value of playing tile t on side for player p, on one sampled deal: points for p's team (negative = conceded) */
+function evalOnDeal(d,p,t,side,E){const H=d.map(x=>x.slice()),me=team(p),idx=H[p].findIndex(x=>x[0]===t[0]&&x[1]===t[1]);H[p].splice(idx,1);
+ let L,R;if(!E){L=t[0];R=t[1]}else{const e=side==='L'?E[0]:E[1],o=t[0]===e?t[1]:t[0];L=side==='L'?o:E[0];R=side==='R'?o:E[1]}
+ let res;if(!H[p].length){let b=0;if(E&&E[0]!==E[1]&&((t[0]===E[0]&&t[1]===E[1])||(t[0]===E[1]&&t[1]===E[0]))&&S.opt.capi)b=+S.opt.capiPts;if(t[0]===0&&t[1]===0&&S.opt.chu)b=+S.opt.chuPts;res=[me,H.reduce((s,x)=>s+pipSum(x),0)+b]}
+ else res=rollout(H,L,R,(p+1)%4);
+ return res[0]===me?res[1]:res[0]==null?0:-res[1]}
+/* quick version for the computer players during a game */
+function bestSim(p,g=S.G){
+ const ms=movesFor(p,g);if(!ms.length)return null;
+ if(ms.length===1)return{m:ms[0],stats:null};
+ const N=Math.min(1500,Math.max(400,Math.floor(8000/ms.length))),deals=[],W=[],obs=buildObs(p,g);
+ for(let k=0;k<N;k++){const d=dealSample(p,g);if(d){deals.push(d);W.push(dealWeight(d,obs))}}
+ if(!deals.length){const b=best(p);return{m:b.m,stats:null}}
+ const E=ends(g),SW=W.reduce((a,b)=>a+b,0)||1;
+ const stats=ms.map(m=>{let tot=0,win=0;const t=g.hands[p][m.i];
+  deals.forEach((d,k)=>{const v=evalOnDeal(d,p,t,m.side,E);tot+=W[k]*v;if(v>0)win+=W[k]});
+  return{m,avg:tot/SW+evalMove(p,m,g).score*0.01,win:win/SW}});
+ stats.sort((a,b)=>b.avg-a.avg);
+ return{m:stats[0].m,stats,n:deals.length}}
+/* deep analysis for hints and hand review.
+ Every candidate is scored on the same seeded deals, so comparisons are paired and far less noisy.
+ Successive halving: all moves get F/2^R deals, the better half go on, and so on, until the top two have F deals each.
+ Returns, per move: mean points, hand-win rate, deals used, and the paired gap to the best move with its standard error. */
+async function analyze(p,g,F,onProg,alive=()=>true){
+ const ms=movesFor(p,g);if(!ms.length)return null;
+ if(ms.length===1)return{forced:true,m:ms[0],stats:null};
+ const E=ends(g),seed=(Math.random()*2**31)|0;
+ const C=ms.map(m=>({m,t:g.hands[p][m.i],vals:[],win:0,out:false}));
+ const R=Math.max(0,Math.ceil(Math.log2(C.length))-1);
+ let work=0,totalWork=0;{let lv=C.length,prev=0;for(let r=0;r<=R;r++){const T=Math.round(F/2**(R-r));totalWork+=lv*(T-prev);prev=T;lv=Math.max(2,Math.ceil(lv/2))}}
+ let done=0;const W=[],obs=buildObs(p,g);
+ for(let r=0;r<=R;r++){
+  const target=Math.round(F/2**(R-r)),act=C.filter(c=>!c.out);
+  for(let k=act[0].vals.length;k<target;k++){
+   const d=dealSample(p,g,rng32(seed+k*7919));if(!d){for(const c of act)c.vals.push(0);if(W.length<=k)W.push(0);continue}
+   if(W.length<=k)W.push(dealWeight(d,obs));
+   for(const c of act){const v=evalOnDeal(d,p,c.t,c.m.side,E);c.vals.push(v);if(v>0)c.win+=W[k]}
+   work+=act.length;
+   if(++done%300===0){onProg&&onProg(Math.min(.99,work/totalWork));await new Promise(r=>setTimeout(r,0));if(!alive())return null}}
+  if(r<R){act.sort((a,b)=>wmean(b)-wmean(a));const keep=Math.max(2,Math.ceil(act.length/2));act.slice(keep).forEach(c=>c.out=true)}}
+ function wmean(c){let s=0,sw=0;for(let k=0;k<c.vals.length;k++){s+=W[k]*c.vals[k];sw+=W[k]}return sw?s/sw:0}
+ const wsum=n=>{let s=0;for(let k=0;k<n;k++)s+=W[k];return s||1};
+ C.sort((a,b)=>(a.out-b.out)||(wmean(b)-wmean(a)));
+ const top=C[0];
+ const stats=C.map(c=>{const n=Math.min(c.vals.length,top.vals.length);let s=0,sw=0,sw2=0;
+  for(let k=0;k<n;k++){s+=W[k]*(top.vals[k]-c.vals[k]);sw+=W[k];sw2+=W[k]*W[k]}
+  const md=sw?s/sw:0;let v=0;for(let k=0;k<n;k++){const d=top.vals[k]-c.vals[k]-md;v+=W[k]*d*d}
+  const ess=sw2?sw*sw/sw2:1,se=sw?Math.sqrt(v/sw/Math.max(1,ess-1)):0;
+  return{m:c.m,t:c.t,avg:wmean(c),mean:wmean(c),win:c.win/wsum(c.vals.length),n:c.vals.length,ess:Math.round(ess),diff:c===top?0:md,se:c===top?0:se,out:c.out}});
+ onProg&&onProg(1);
+ const sw=wsum(top.vals.length);let sw2=0;for(let k=0;k<top.vals.length;k++)sw2+=W[k]*W[k];
+ return{m:top.m,stats,n:top.vals.length,ess:Math.round(sw*sw/(sw2||1)),F}}
+let simCache=null;
+const simKey=()=>{const g=S.G;return g.hand+':'+g.seq+':'+g.hands[0].length};
+function simMine(){const key=simKey();if(simCache&&simCache.key===key)return simCache.r;const r=bestSim(0);simCache={key,r};return r}
+const fmtT=t=>`${t[0]}-${t[1]}`,sgn=x=>(x>=0?'+':'−')+Math.abs(Math.round(x));
+
+function play(p,m){
+ const g=S.G,t=g.hands[p][m.i],E=ends();
+ const capi=E&&g.hands[p].length===1&&E[0]!==E[1]&&((t[0]===E[0]&&t[1]===E[1])||(t[1]===E[0]&&t[0]===E[1]));
+ if(!E){const c=[0,1,2,3,4,5,6].map(n=>g.hands[p].filter(x=>x[0]===n||x[1]===n).length);g.lead={p,n:c[t[0]]>=c[t[1]]?t[0]:t[1]}}
+ if(g.hist)g.hist.acts.push({p,k:'p',t:[t[0],t[1]],side:m.side});
+ g.hands[p].splice(m.i,1);place(t,m.side);g.mustDouble=false;
+ g.seq=(g.seq||0)+1;if(g.acts)g.acts[p]={k:'p',t:[t[0],t[1]],n:g.seq};g.last={t:tkey(t),p,n:g.seq};
+ if(g.passes===3&&g.lastPlayer===p&&S.opt.pase){g.scores[team(p)]+=25;say(`Pase corrido! All three others passed to ${who(p)}: +25 for ${team(p)?'the red team':'your team'}.`)}
+ g.passes=0;g.lastPlayer=p;
+ say(`${who(p)} played ${t[0]}-${t[1]}${E?` on the ${m.side==='L'?E[0]:E[1]}`:''}.`);
+ if(!g.hands[p].length){endHand('domino',p,capi,t);return}
+ next()}
+function pass(p){const g=S.G,E=ends();g.passes++;
+ if(g.hist)g.hist.acts.push({p,k:'x',e:E.slice()});
+ g.seq=(g.seq||0)+1;if(g.acts)g.acts[p]={k:'x',e:E.slice(),n:g.seq};
+ for(const n of E)if(!g.voids[p].includes(n))g.voids[p].push(n);
+ say(`${who(p)} passed, so ${p?'they have':'you have'} no ${E[0]}${E[0]!==E[1]?` and no ${E[1]}`:''}.`);
+ if(g.passes>=4){endHand('tranque');return}
+ next()}
+function next(){const g=S.G;g.turn=(g.turn+1)%4;g.pick=null;hintIdx=null;render();step()}
+function step(){clearTimeout(timer);const g=S.G;if(!g||g.over||S.rv)return;
+ if(g.turn===0){render();return}
+ timer=setTimeout(()=>{const p=g.turn,strong=p===2||S.opt.rivals==='strong',b=strong?bestSim(p):best(p);if(b)play(p,b.m);else pass(p)},+S.opt.speed)}
+
+function endHand(kind,p,capi,last){
+ const g=S.G;g.over=true;clearTimeout(timer);
+ const counts=g.hands.map(pipSum),total=counts.reduce((a,b)=>a+b,0);
+ let win=null,pts=0,bonus=0,title='',note='';
+ if(kind==='domino'){win=team(p);pts=total;
+  if(capi&&S.opt.capi){bonus=+S.opt.capiPts;note=`¡Capicúa! The last tile fit both ends: +${bonus}.`;say(`¡Capicúa! +${bonus} bonus.`)}
+  if(last&&last[0]===0&&last[1]===0&&S.opt.chu){bonus=+S.opt.chuPts;note=`¡Chuchazo! ${who(p)} went out with the double blank (la chucha): +${bonus}.`;say(`¡Chuchazo! +${bonus} bonus.`)}
+  title=p===0?'¡Dominó! You went out':`${NAMES[p]} went out`;g.lastWinner=p}
+ else{const min=Math.min(...counts),low=[0,1,2,3].filter(i=>counts[i]===min),ts=new Set(low.map(team));
+  if(ts.size===1){win=team(low[0]);pts=total;g.lastWinner=low[0];title=`Tranque. ${who(low[0])} ${low[0]?'has':'have'} the lowest count`}
+  else{title='Tranque, tied between teams';note='Players on both teams tied for the lowest count, so nobody scores this hand.';g.lastWinner=g.lastPlayer}}
+ if(win!=null)g.scores[win]+=pts+bonus;
+ const gameOver=g.scores.some(s=>s>=S.opt.target);
+ g.result={title,note,counts,win,pts,bonus,gameOver};
+ if(g.hist){g.hist.title=title;g.hist.res=win==null?'Nobody scored':`${win?'Toño & Chichí':'You & Yuli'} scored ${pts+bonus}`}
+ say(title+'.');render();showResult();
+ const H=g.hist;if(H&&S.opt.track)setTimeout(()=>ensureAnalyzed(H),300)}
+function showResult(){const g=S.G,r=g.result;if(!r)return;
+ $('dTitle').textContent=r.gameOver?(g.scores[0]>=S.opt.target?'You win the game!':'The red team wins the game'):r.title;
+ $('dBody').innerHTML=`${r.gameOver?`<p style="margin-top:0">${r.title}.</p>`:''}<table>${[0,1,2,3].map(i=>`<tr><td>${who(i)}${i?` <span class="small">(${ROLE[i]})</span>`:''}</td><td>${r.counts[i]} pips</td></tr>`).join('')}</table>
+ ${r.win!=null?`<p><b>${r.win?'Red team':'Your team'}</b> scores ${r.pts}${r.bonus?` + ${r.bonus} bonus`:''} points.</p>`:''}${r.note?`<p>${r.note}</p>`:''}
+ <p>Score: you and Yuli <b>${g.scores[0]}</b>, Toño and Chichí <b>${g.scores[1]}</b>. Target: ${S.opt.target}.</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn red" id="dNext">${r.gameOver?'New game':'Next hand'}</button><button class="btn" id="dReview">Review this hand</button><button class="btn ghost" id="dLook">Look at the table</button></div>`;
+ if(!$('dlg').open)$('dlg').showModal()}
+$('dlg').addEventListener('click',e=>{if(e.target.id==='dNext'){$('dlg').close();S.G.result.gameOver?newGame():newHand()}if(e.target.id==='dLook')$('dlg').close();if(e.target.id==='dReview'){$('dlg').close();openReview('cur')}});
+
+/* ---------- snake layout ----------
+ The opening tile sits in the centre. The right arm runs right and turns down at the edge,
+ the left arm runs left and turns up; each turn is an upright corner tile, then the row runs back. */
+function snake(g,bw){
+ const c=g.chain,o=Math.min(g.leftN||0,c.length-1),last=c.length-1;
+ const u=Math.max(14,Math.min(26,Math.floor(bw/19))),B=Math.max(bw/2-4,u*3.5);
+ const od=c[o][0]===c[o][1],items=[{t:c[o],x:0,y:0,v:od,i:o}];
+ function arm(tiles,dir,ydir){let x=dir*(od?u/2:u),y=0,lastD=od;
+  for(const[n,f,i]of tiles){const d=n===f,L=d?u:2*u;
+   if(dir>0?x+L>B:x-L<-B){const top=lastD?u:u/2;
+    items.push({t:ydir>0?[n,f]:[f,n],x:x-dir*u/2,y:y+ydir*(top+u),v:true,i});
+    y+=ydir*(top+1.5*u);x-=dir*u;dir=-dir;lastD=false}
+   else{items.push({t:dir>0?[n,f]:[f,n],x:x+dir*L/2,y,v:d,i});x+=dir*L;lastD=d}}}
+ arm(c.slice(o+1).map((t,k)=>[t[0],t[1],o+1+k]),1,1);
+ arm(c.slice(0,o).map((t,k)=>[t[1],t[0],k]).reverse(),-1,-1);
+ let minY=0,maxY=0;for(const it of items){const h=it.v?u:u/2;minY=Math.min(minY,it.y-h);maxY=Math.max(maxY,it.y+h)}
+ const live=g.turn===0&&!g.over;
+ return `<div class="snake" style="height:${maxY-minY+8}px">${items.map(it=>{const w=it.v?u:2*u,h=it.v?2*u:u,end=live&&(it.i===0||it.i===last);
+  const side=g.pick!=null&&last>0&&end?` data-side="${it.i===0?'L':'R'}"`:'';
+  const nw=g.last&&tkey(it.t)===g.last.t;
+  return `<span${side} class="${nw?'new':''}" style="left:calc(50% + ${(it.x-w/2).toFixed(1)}px);top:${(it.y-h/2-minY+4).toFixed(1)}px">${T(it.t[0],it.t[1],{s:u,v:it.v,c:end?'end':''})}</span>`}).join('')}</div>`}
+/* fly the tile just played from its player's seat to its spot on the board */
+function flyIn(g){const el=$('table').querySelector('.snake>span.new');if(!el||!el.animate)return;
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const p=g.last.p,src=p===0?$('hand').querySelector('.row'):$('table').querySelector('.seat.'+['','e','n','w'][p]+' .backs');if(!src)return;
+ const a=src.getBoundingClientRect(),b=el.getBoundingClientRect();
+ const dx=a.left+a.width/2-(b.left+b.width/2),dy=a.top+a.height/2-(b.top+b.height/2);
+ el.animate([{transform:`translate(${dx}px,${dy}px) scale(.8)`,opacity:.7},{transform:'none',opacity:1}],{duration:650,easing:'cubic-bezier(.25,.8,.3,1)'})}
+
+/* ---------- who did what ---------- */
+let animSeq=-1;
+const tkey=t=>Math.max(t[0],t[1])+'-'+Math.min(t[0],t[1]);
+function actBubble(p,vert,fresh){const g=S.G,a=g.acts&&g.acts[p];if(!a)return'';
+ const now=a.n===g.seq,cls=`act ${a.k==='x'?'pass':''} ${now?'now':'old'} ${now&&fresh?'pop':''}`;
+ if(a.k==='x')return `<span class="${cls}" title="${who(p)} passed">Paso<small>no ${a.e[0]}${a.e[0]!==a.e[1]?' · '+a.e[1]:''}</small></span>`;
+ return ''}
+
+/* ---------- play render ---------- */
+function render(){const g=S.G;if(!g)return;const E=ends(),open=S.opt.open||g.over;
+ $('score').innerHTML=`<div class="us"><small>You & Yuli</small><b>${g.scores[0]}</b></div><div><small>Toño & Chichí</small><b>${g.scores[1]}</b></div><div><small>Hand ${g.hand}</small><b style="font-size:20px;padding-top:6px">to ${S.opt.target}</b></div>`;
+ const fresh=g.seq!==animSeq;
+ const seat=(p,cls,vert)=>{const h=g.hands[p];
+  return `<div class="seat ${cls} ${g.turn===p&&!g.over?'turn':''}"><span class="nm" title="${ROLE[p]}">${NAMES[p]}${vert?'':` <em>${ROLE[p]}</em>`}</span>
+  <div class="backs" aria-label="${h.length} tiles">${open?h.map(t=>T(t[0],t[1],{s:14,v:!vert})).join(''):h.map(()=>'<i class="edge"></i>').join('')}</div>${actBubble(p,vert,fresh)}</div>`};
+ let board;const ob=$('board'),bw=ob?ob.clientWidth-8:Math.max(220,($('table').clientWidth||600)-170);
+ if(!g.chain.length)board=`<p class="empty">${g.turn===0?(g.mustDouble?'Open the game with your double six.':'Your lead. Pick any tile from your hand.'):'Waiting for the opening play…'}</p>`;
+ else board=snake(g,bw);
+ let pick='';
+ if(g.pick!=null)pick=`<div class="sidepick" style="width:100%"><button class="btn red" data-side="L">Play on the ${E[0]}</button><button class="btn red" data-side="R">Play on the ${E[1]}</button><button class="btn ghost" style="color:#fff" data-side="X">Cancel</button></div>`;
+ $('table').innerHTML=seat(2,'n',false)+seat(3,'w',true)+`<div class="board" id="board">${board}${pick}</div>`+seat(1,'e',true);
+ const ms=g.turn===0&&!g.over?movesFor(0):[],can=new Set(ms.map(m=>m.i));
+ $('hand').innerHTML=`<div class="bar"><b>Your tiles ${actBubble(0,false,fresh)}</b><span>${g.over?'Hand over':g.turn===0?(ms.length?'Your turn: tap a highlighted tile':'No tile fits, so you have to pass'):`Waiting for ${NAMES[g.turn]}…`}</span>${g.turn===0&&!g.over&&!ms.length?'<button class="btn red" id="passBtn">Paso (pass)</button>':''}</div>
+ <div class="row">${g.hands[0].map((t,i)=>`<button class="tb ${can.has(i)?'can':''} ${g.pick===i?'sel':''} ${hintIdx===i?'hint':''}" data-i="${i}" ${g.turn===0&&!g.over?'':'disabled'} aria-label="Tile ${t[0]}-${t[1]}">${T(t[0],t[1],{s:30,v:true})}</button>`).join('')}</div>`;
+ renderCoach(ms);renderTracker();
+ $('log').innerHTML=g.log.slice(0,25).map(l=>`<li>${l}</li>`).join('');
+ $('hintBtn').disabled=!(g.turn===0&&!g.over&&ms.length);
+ if(fresh&&g.last&&g.last.n===g.seq)flyIn(g);
+ animSeq=g.seq;
+}
+function renderCoach(ms){const g=S.G,E=ends();let h='';
+ if(g.over)h=`<p>The hand is over. Review it to see how each of your decisions compared with the best play.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn red" id="rvBtn">Review this hand</button><button class="btn ghost" id="reopen">Show score</button></div>`;
+ else if(g.turn!==0)h=`<p>${NAMES[g.turn]} is thinking. Watch what they play and what they pass on.</p>`;
+ else if(!E)h=`<p>${g.mustDouble?'The first hand always opens with the double six.':'You lead. Pick a tile from the number you hold the most of.'}</p>`;
+ else if(!ms.length)h=`<p>The ends are <b>${E[0]}</b> and <b>${E[1]}</b>, and you have neither. Pass. Everyone now knows you're out of ${E[0]}${E[0]!==E[1]?` and ${E[1]}`:''}.</p>`;
+ else{const tiles=[...new Set(ms.map(m=>m.i))].map(i=>g.hands[0][i]);h=`<p>The ends are <b>${E[0]}</b> and <b>${E[1]}</b>. You can play ${tiles.map(t=>`${t[0]}-${t[1]}`).join(', ')}.</p>`}
+ if(g.coachMsg&&!g.over)h+=`<p style="border-top:1px solid var(--line);padding-top:6px">${g.coachMsg}</p>`;
+ if(!g.over&&g.prevHist)h+=`<p style="margin:8px 0 0"><button class="btn ghost" id="rvPrev">Review hand ${g.prevHist.hand}</button></p>`;
+ $('coach').innerHTML=h}
+function renderTracker(){const g=S.G,seen=g.chain.concat(g.hands[0]);
+ $('trk').innerHTML=[0,1,2,3,4,5,6].map(n=>{const c=seen.filter(t=>t[0]===n||t[1]===n).length;return `<div class="${c===7?'out':''}"><b>${n}</b><span><i style="width:${c/7*100}%"></i></span><small>${c}/7</small></div>`}).join('');
+ const v=[1,2,3].filter(p=>g.voids[p].length).map(p=>`${NAMES[p]} has no ${g.voids[p].slice().sort().join(', ')}`);
+ renderReads();
+ $('voids').innerHTML=v.length?'<b>Known gaps:</b> '+v.join('. ')+'.':'Nobody has passed yet. A pass tells you which numbers that player is missing.'}
+
+let readCache=null;
+function renderReads(){const g=S.G,el=$('reads');if(!el)return;
+ if(g.over){el.innerHTML='<p class="small" style="margin:0">The hand is over: everyone\'s tiles are face up on the table.</p>';return}
+ const key=simKey();if(!readCache||readCache.key!==key)readCache={key,r:readTable(0,g)};const r=readCache.r;if(!r){el.innerHTML='';return}
+ el.innerHTML=readsHTML(g,r)}
+function readsHTML(g,r){
+ const rows=[2,1,3].map(q=>`<tr><th>${NAMES[q]} <span class="small">${g.hands[q].length}</span></th>${[0,1,2,3,4,5,6].map(n=>{
+  if(g.voids[q].includes(n))return'<td class="vd">×</td>';
+  const v=r.post[q][n],d=v-r.prior[q][n],a=d>=0.35?'<i class="up">▲</i>':d<=-0.35?'<i class="dn">▼</i>':'';
+  const al=Math.min(1,v/2.5);return `<td class="${al>.5?'hi':''}" style="--a:${al.toFixed(2)}">${v.toFixed(1)}${a}</td>`}).join('')}</tr>`).join('');
+ return `<div class="scroll"><table class="reads"><thead><tr><th></th>${[0,1,2,3,4,5,6].map(n=>`<th>${n}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`}
+
+/* user actions */
+function userPlay(m){const g=S.G;if(hinting)return;const sim=simMine();
+ if(sim&&sim.stats){const mine=sim.stats.find(s=>s.m.i===m.i&&s.m.side===m.side)||sim.stats.find(s=>s.m.i===m.i),top=sim.stats[0],t=g.hands[0][top.m.i];
+  const loss=mine?(mine.diff!=null?mine.diff:top.avg-mine.avg):0;
+  if(mine&&top!==mine&&loss>=4){const ss=sim.stats.map(x=>({t:g.hands[0][x.m.i].slice(),side:x.m.side,mean:x.avg,win:x.win}));
+   g.coachMsg=`That works, but ${fmtT(t)} looked stronger, by about ${Math.round(loss)} points on average. The hand review grades every decision at full depth.${coachExplain(g,ss,ss[sim.stats.indexOf(mine)])}`}
+  else g.coachMsg=`Strong play: it's the best or nearly the best option in simulations.`}
+ else g.coachMsg=sim?'Only one play was possible.':'';
+ play(0,m)}
+$('hand').addEventListener('click',e=>{const g=S.G;if(e.target.id==='passBtn'){g.coachMsg='';pass(0);return}
+ const b=e.target.closest('[data-i]');if(!b||g.turn!==0||g.over)return;const i=+b.dataset.i;
+ const ms=movesFor(0).filter(m=>m.i===i);
+ if(!ms.length){const E=ends();g.coachMsg=E?`The ${g.hands[0][i].join('-')} doesn't match ${E[0]} or ${E[1]}.`:'In the first hand you must open with the double six.';renderCoach(movesFor(0));return}
+ if(ms.length===1)userPlay(ms[0]);else{g.pick=i;render()}});
+$('table').addEventListener('click',e=>{const s=e.target.closest('[data-side]');if(!s)return;const g=S.G;
+ if(s.dataset.side==='X'){g.pick=null;render();return}userPlay({i:g.pick,side:s.dataset.side})});
+let hinting=false;
+$('hintBtn').addEventListener('click',async()=>{const g=S.G;if(hinting||g.turn!==0||g.over)return;
+ const key=simKey();if(!(simCache&&simCache.key===key&&simCache.r&&simCache.r.F)){
+  hinting=true;$('hintBtn').disabled=true;const F=+S.opt.depth;
+  const prog=x=>{const el=$('coach');if(el)el.innerHTML=`<p>Analyzing: ${F.toLocaleString()} simulated deals for the leading moves…</p><div class="pbar"><i style="width:${Math.round(x*100)}%"></i></div>`};prog(0);
+  const r=await analyze(0,g,F,prog,()=>S.G===g&&simKey()===key);hinting=false;
+  if(!r||S.G!==g||simKey()!==key){render();return}
+  simCache={key,r}}
+ const s=simCache.r,b={m:s.m,e:evalMove(0,s.m)};hintIdx=b.m.i;const E=ends();
+ g.coachMsg=`<b>Try ${fmtMove(b.e.t,b.m,E,movesFor(0))}.</b> ${s.stats?simSummary(s,E)+coachExplain(g,s.stats):'It\'s your only legal play.'}`;render()});
+function fmtMove(t,m,E,ms){return fmtT(t)+(E&&ms&&ms.filter(x=>x.i===m.i).length>1?` on the ${m.side==='L'?E[0]:E[1]}`:'')}
+function simSummary(s,E){const top=s.stats[0],nx=s.stats[1];
+ const gap=nx.diff,close=gap<2*nx.se+0.5;
+ return `Across ${top.n.toLocaleString()} simulated deals it averages <b>${sgn1(top.mean)}</b> points for your team and wins the hand ${Math.round(top.win*100)}% of the time. ${close?`The next best, ${fmtT(nx.t)}, is within ${gap.toFixed(1)} ± ${nx.se.toFixed(1)} points, which is too close to call.`:`It beats the next best, ${fmtT(nx.t)}, by ${gap.toFixed(1)} ± ${nx.se.toFixed(1)} points.`}`}
+const sgn1=x=>(x>=0?'+':'−')+Math.abs(x).toFixed(1);
+$('coach').addEventListener('click',e=>{if(e.target.id==='reopen')showResult();if(e.target.id==='rvBtn')openReview('cur');if(e.target.id==='rvPrev')openReview('prev')});
+$('newBtn').addEventListener('click',()=>{if($('newBtn').dataset.c){delete $('newBtn').dataset.c;$('newBtn').textContent='New game';newGame()}else{$('newBtn').dataset.c=1;$('newBtn').textContent='Tap again to restart'}});
+/* ---------- hand review ---------- */
+function replayState(h,k){
+ const st={hands:h.start.map(x=>x.map(t=>t.slice())),chain:[],leftN:0,voids:[[],[],[],[]],mustDouble:h.mustDouble,lead:null,turn:h.first,over:false,pick:null,last:null,seq:0,hist:{acts:h.acts.slice(0,k),mustDouble:h.mustDouble}};
+ for(let i=0;i<k;i++){const a=h.acts[i];
+  if(a.k==='p'){if(!ends(st)){const c=[0,1,2,3,4,5,6].map(n=>st.hands[a.p].filter(x=>x[0]===n||x[1]===n).length);st.lead={p:a.p,n:c[a.t[0]]>=c[a.t[1]]?a.t[0]:a.t[1]}}
+   const hh=st.hands[a.p];hh.splice(hh.findIndex(x=>x[0]===a.t[0]&&x[1]===a.t[1]),1);place(a.t,a.side,st);st.mustDouble=false;st.seq++;st.last={t:tkey(a.t),p:a.p,n:st.seq}}
+  else{for(const n of a.e)if(!st.voids[a.p].includes(n))st.voids[a.p].push(n);st.seq++}
+  st.turn=(a.p+1)%4}
+ return st}
+const rvHist=()=>!S.rv?null:S.rv.which==='saved'?S.rv.h:S.G?(S.rv.which==='prev'?S.G.prevHist:S.G.hist):null;
+const decisions=h=>h.acts.map((a,i)=>a.p===0&&a.k==='p'?i:-1).filter(i=>i>=0);
+const GR={best:['Best','g-best'],good:['Good','g-good'],inacc:['Inaccuracy','g-inacc'],mist:['Mistake','g-mist'],blun:['Blunder','g-blun'],forced:['Only move','g-f']};
+function grade(h,i){const an=h.an[i];if(!an)return null;if(an.forced)return{k:'forced',loss:0};
+ const a=h.acts[i],same=s=>s.t[0]===a.t[0]&&s.t[1]===a.t[1];
+ const mine=an.stats.find(s=>same(s)&&s.side===a.side)||an.stats.find(same);if(!mine)return null;
+ if(mine===an.stats[0])return{k:'best',loss:0,mine};
+ const L=mine.diff,noise=2*mine.se;
+ return{k:L<1.5||L<noise?'good':L<4?'inacc':L<10?'mist':'blun',loss:L,mine}}
+/* one analysis job per hand, shared by the review screen and background progress tracking */
+const jobs=new Map();let rvProg=null;
+function ensureAnalyzed(h){if(jobs.has(h))return jobs.get(h);
+ const job=(async()=>{const F=+S.opt.depth,list=decisions(h).filter(i=>!h.an[i]);
+  for(let j=0;j<list.length;j++){const i=list[j],st=replayState(h,i);
+   if(rvHist()===h){rvProg={j,n:list.length,x:0};renderReview()}
+   const r=await analyze(0,st,F,x=>{if(rvHist()!==h)return;rvProg={j,n:list.length,x};const el=$('rvProg');if(el)el.style.width=Math.round((j+x)/list.length*100)+'%'},()=>true);
+   if(!r)break;
+   h.an[i]=r.forced?{forced:true}:{F,n:r.n,ess:r.ess,stats:r.stats.map(s=>({t:s.t,side:s.m.side,i:s.m.i,mean:s.mean,win:s.win,n:s.n,diff:s.diff,se:s.se}))};
+   if(rvHist()===h)renderReview()}
+  if(rvHist()===h)rvProg=null;jobs.delete(h);if(rvHist()===h)renderReview();
+  if(h.res&&decisions(h).every(i=>h.an[i]))recordHand(h)})();
+ jobs.set(h,job);return job}
+function runReview(){const h=rvHist();if(h)ensureAnalyzed(h)}
+function describe(a){return a.k==='p'?`${who(a.p)} played ${fmtT(a.t)}.`:`${who(a.p)} passed, with no ${a.e[0]}${a.e[0]!==a.e[1]?` or ${a.e[1]}`:''}.`}
+/* ---------- what-if replays ----------
+ From a decision in a finished hand, play the rest again on a private copy of that position, with the real deal.
+ It never reads or changes the game in progress (S.G), and it can't start while a hand is being played. */
+function handOutcome(st,kind,p,capi,last){const counts=st.hands.map(pipSum),total=counts.reduce((a,b)=>a+b,0);
+ if(kind==='domino'){let bonus=0;if(capi&&S.opt.capi)bonus=+S.opt.capiPts;if(last&&last[0]===0&&last[1]===0&&S.opt.chu)bonus=+S.opt.chuPts;
+  return{win:team(p),pts:total,bonus,counts,title:p===0?'You went out':`${NAMES[p]} went out`,extra:bonus?(capi?'capicúa':'chuchazo'):''}}
+ const min=Math.min(...counts),low=[0,1,2,3].filter(i=>counts[i]===min),ts=new Set(low.map(team));
+ return ts.size===1?{win:team(low[0]),pts:total,bonus:0,counts,title:`Tranque, ${low[0]?NAMES[low[0]]+' has':'you have'} the lowest count`}:{win:null,pts:0,bonus:0,counts,title:'Tranque, tied between teams'}}
+function actualOutcome(h){const n=h.acts.length;if(!n)return null;const st=replayState(h,n),a=h.acts[n-1];
+ if(a.k==='p'&&!st.hands[a.p].length){const pv=replayState(h,n-1),E=ends(pv);
+  const capi=E&&E[0]!==E[1]&&((a.t[0]===E[0]&&a.t[1]===E[1])||(a.t[1]===E[0]&&a.t[0]===E[1]));return handOutcome(st,'domino',a.p,capi,a.t)}
+ return handOutcome(st,'tranque')}
+const netUs=r=>!r||r.win==null?0:(r.win===0?1:-1)*(r.pts+r.bonus);
+const outTxt=r=>`${r.title}. ${r.win==null?'Nobody scores.':`${r.win?'Toño & Chichí':'You & Yuli'} score ${r.pts+r.bonus}${r.bonus?` (with the ${r.bonus}-point ${r.extra} bonus)`:''}.`}`;
+const handDone=h=>!!(h&&h.title);
+const liveHand=()=>!!(S.G&&!S.G.over&&S.G.hist&&S.G.hist.acts.length);
+function wfStart(h,k){if(!handDone(h)||liveHand())return;
+ const W=replayState(h,k);W.hist={acts:W.hist.acts.slice(),mustDouble:h.mustDouble};
+ const an=h.an[k],top=an&&an.stats?an.stats[0]:null;
+ Object.assign(W,{turn:0,over:false,pick:null,passes:0,log:[],res:null,open:false,from:k,h,auto:false,hintI:null,busy:false,first:null,
+  coach:top?{t:top.t,side:top.side}:null,actual:actualOutcome(h)});
+ if(top)W.hintI=W.hands[0].findIndex(x=>sameT(x,top.t));
+ S.rv.wf=W;renderReview();window.scrollTo({top:0})}
+function wfPlay(W,p,m){const t=W.hands[p][m.i],E=ends(W);
+ const capi=E&&W.hands[p].length===1&&E[0]!==E[1]&&((t[0]===E[0]&&t[1]===E[1])||(t[1]===E[0]&&t[0]===E[1]));
+ if(!E){const c=[0,1,2,3,4,5,6].map(n=>W.hands[p].filter(x=>hasN(x,n)).length);W.lead={p,n:c[t[0]]>=c[t[1]]?t[0]:t[1]}}
+ W.hist.acts.push({p,k:'p',t:[t[0],t[1]],side:m.side});W.hands[p].splice(m.i,1);place(t,m.side,W);W.mustDouble=false;
+ W.seq++;W.last={t:tkey(t),p,n:W.seq};W.passes=0;
+ W.log.unshift(`${who(p)} played ${fmtT(t)}${E&&E[0]!==E[1]?` on the ${m.side==='L'?E[0]:E[1]}`:''}.`);
+ if(!W.hands[p].length){W.res=handOutcome(W,'domino',p,capi,t);W.over=true;return}
+ W.turn=(p+1)%4}
+function wfPass(W,p){const E=ends(W);W.passes++;W.hist.acts.push({p,k:'x',e:E.slice()});W.seq++;
+ for(const n of E)if(!W.voids[p].includes(n))W.voids[p].push(n);
+ W.log.unshift(`${who(p)} passed.`);
+ if(W.passes>=4){W.res=handOutcome(W,'tranque');W.over=true;return}
+ W.turn=(p+1)%4}
+function bestG(p,g){let b=null;for(const m of movesFor(p,g)){const e=evalMove(p,m,g);if(!b||e.score>b.e.score)b={m,e}}return b}
+async function wfAdvance(W){if(W.busy)return;W.busy=true;
+ const alive=()=>S.rv&&S.rv.wf===W;
+ while(alive()&&!W.over&&(W.turn!==0||W.auto)){
+  await new Promise(r=>setTimeout(r,Math.max(250,+S.opt.speed)));if(!alive())break;
+  const p=W.turn,ms=movesFor(p,W);
+  if(!ms.length)wfPass(W,p);
+  else{const strong=p===0||p===2||S.opt.rivals==='strong',b=strong?bestSim(p,W):bestG(p,W);wfPlay(W,p,b.m)}
+  if(W.turn===0&&!W.auto)W.busy=false;
+  renderReview()}
+ W.busy=false;if(S.rv&&S.rv.wf===W)renderReview()}
+function wfUser(W,m){if(W.turn!==0||W.over||W.busy)return;W.pick=null;W.hintI=null;
+ if(W.first==null)W.first=W.hands[0][m.i].slice();wfPlay(W,0,m);renderReview();wfAdvance(W)}
+function renderWhatIf(box,h){const W=S.rv.wf,E=ends(W),show=W.open||W.over;
+ const ob=$('wfBoard'),bw=ob?ob.clientWidth-8:Math.max(220,(box.clientWidth||700)-420);
+ const seatW=(p,cls,vert)=>`<div class="seat ${cls} ${W.turn===p&&!W.over?'turn':''}"><span class="nm">${NAMES[p]}${vert?'':` <em>${ROLE[p]}</em>`}</span><div class="backs">${show?W.hands[p].map(t=>T(t[0],t[1],{s:14,v:!vert})).join(''):W.hands[p].map(()=>'<i class="edge"></i>').join('')}</div></div>`;
+ const board=W.chain.length?snake(W,bw):`<p class="empty">You lead. Pick any tile.</p>`;
+ const my=W.turn===0&&!W.over&&!W.busy&&!W.auto,ms=my?movesFor(0,W):[],can=new Set(ms.map(m=>m.i));
+ const pick=W.pick!=null&&my?`<div class="sidepick" style="width:100%"><button class="btn red" data-wside="L">Play on the ${E[0]}</button><button class="btn red" data-wside="R">Play on the ${E[1]}</button><button class="btn ghost" style="color:#fff" data-wside="X">Cancel</button></div>`:'';
+ const row=W.hands[0].map((t,i)=>`<button class="tb ${can.has(i)?'can':''} ${W.pick===i?'sel':''} ${W.hintI===i?'hint':''}" data-wi="${i}" ${can.has(i)?'':'disabled'} aria-label="Tile ${t[0]}-${t[1]}">${T(t[0],t[1],{s:30,v:true})}</button>`).join('');
+ const status=W.over?'Replay over':W.auto?'The coach is playing for you…':W.turn!==0?`${NAMES[W.turn]} is thinking…`:W.busy?'One moment…':W.hinting?'Working out a hint…':ms.length?'Your turn: tap a highlighted tile':'No tile fits, so you have to pass';
+ const real=h.acts[W.from],A=W.actual,R=W.res;
+ const coachTxt=W.coach?`The coach's play here was <b>${fmtT(W.coach.t)}</b>, outlined in your hand.`:'';
+ let res='';
+ if(R){const d=netUs(R)-netUs(A);
+  res=`<div class="box wfres"><h3>How it turned out</h3>
+   <table><tr><th>In the game</th><td>You played ${fmtT(real.t)}. ${A?outTxt(A):''}</td></tr>
+   <tr><th>This replay</th><td>You played ${W.first?fmtT(W.first):'…'}. ${outTxt(R)}</td></tr></table>
+   <p><b>${d>0?`${d} points better for your team`:d<0?`${-d} points worse for your team`:'Same result for your team'}</b> than the real hand${d?', counting points scored by both teams':''}.</p>
+   <p class="small">The others play by the computer's judgment, so this is one way the hand could have gone, not the only one. Replay it a few times to see the range of results. The pase corrido bonus isn't counted here.</p>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn red" id="wfRestart">Replay again from move ${W.from}</button><button class="btn ghost" id="wfExit">Back to the review</button></div></div>`}
+ box.innerHTML=`<div class="rvtop"><div><h2>What if… Hand ${h.hand}, from move ${W.from}</h2><p class="small" style="margin:4px 0 0">A practice copy of the hand, using the real deal. Your real game isn't affected.</p></div><button class="btn ghost" id="wfExit">Back to the review</button></div>
+ <div class="rvgrid"><div>
+  <div class="felt"><div class="table">${seatW(2,'n',false)+seatW(3,'w',true)}<div class="board" id="wfBoard">${board}${pick}</div>${seatW(1,'e',true)}</div>
+   <div class="hand"><div class="bar"><b>Your tiles</b><span>${status}</span>${my&&!ms.length?'<button class="btn red" id="wfPass">Paso (pass)</button>':''}</div><div class="row">${row||'<span>No tiles left</span>'}</div></div></div>
+  ${res}
+  <div class="box" style="margin-top:14px"><div style="display:flex;gap:8px;flex-wrap:wrap">
+   <button class="btn" id="wfHint" ${my&&ms.length&&!W.hinting?'':'disabled'}>Hint</button>
+   <button class="btn" id="wfAuto" ${W.over||W.auto?'disabled':''}>Let the coach finish the hand</button>
+   <button class="btn ghost" id="wfOpen" ${W.over?'disabled':''}>${W.open?'Hide':'Show'} the hidden tiles</button>
+   <button class="btn ghost" id="wfRestart2">Start over from move ${W.from}</button></div>
+   ${W.log.length===0&&coachTxt?`<p class="small" style="margin:8px 0 0">${coachTxt} ${sameT(W.coach.t,real.t)?`You found it in the game too, so try a different tile to see how another line plays out.`:`In the game you played ${fmtT(real.t)}.`}</p>`:''}</div></div>
+  <aside><div class="box"><h3>Moves in this replay</h3><ul class="log">${W.log.map(l=>`<li>${l}</li>`).join('')||'<li>None yet. Your move.</li>'}</ul></div>
+   <div class="box" style="margin-top:14px"><h3>The real hand</h3><p class="small" style="margin:0">From here you played ${fmtT(real.t)}. ${A?outTxt(A):''}</p></div></aside></div>`}
+function wfClick(t){const W=S.rv.wf,h=rvHist();
+ if(t.id==='wfExit'){S.rv.wf=null;renderReview();return true}
+ if(t.id==='wfRestart'||t.id==='wfRestart2'){S.rv.wf=null;wfStart(h,W.from);return true}
+ if(t.id==='wfOpen'){W.open=!W.open;renderReview();return true}
+ if(t.id==='wfAuto'){W.auto=true;W.pick=null;renderReview();wfAdvance(W);return true}
+ if(t.id==='wfPass'){if(W.turn===0&&!W.over&&!movesFor(0,W).length){wfPass(W,0);renderReview();wfAdvance(W)}return true}
+ if(t.id==='wfHint'){W.hinting=true;renderReview();setTimeout(()=>{if(S.rv&&S.rv.wf===W&&W.turn===0&&!W.over){const b=bestSim(0,W);W.hintI=b?b.m.i:null}W.hinting=false;renderReview()},30);return true}
+ if(t.dataset.wside){if(t.dataset.wside==='X')W.pick=null;else if(W.pick!=null){wfUser(W,{i:W.pick,side:t.dataset.wside});return true}renderReview();return true}
+ if(t.dataset.wi!=null){const i=+t.dataset.wi,ms=movesFor(0,W).filter(m=>m.i===i);if(!ms.length||W.turn!==0||W.busy||W.auto)return true;
+  if(ms.length===1)wfUser(W,ms[0]);else{W.pick=i;renderReview()}return true}
+ return true}
+function renderReview(){const box=$('review'),h=rvHist();if(!box||!h)return;
+ if(S.rv.wf)return renderWhatIf(box,h);
+ const n=h.acts.length,k=S.rv.k=Math.max(0,Math.min(n,S.rv.k|0)),st=replayState(h,k),nx=k<n?h.acts[k]:null,prev=k?h.acts[k-1]:null;
+ const dec=nx&&nx.p===0&&nx.k==='p'?k:-1,an=dec>=0?h.an[dec]:null,gr=dec>=0?grade(h,dec):null;
+ const bestT=an&&an.stats?an.stats[0].t:null;
+ const ob=$('rvBoard'),bw=ob?ob.clientWidth-8:Math.max(220,(box.clientWidth||700)-420);
+ const seatR=(p,cls,vert)=>`<div class="seat ${cls} ${nx&&nx.p===p?'turn':''}"><span class="nm">${NAMES[p]}</span><div class="backs">${st.hands[p].map(t=>T(t[0],t[1],{s:14,v:!vert})).join('')}</div>${prev&&prev.p===p&&prev.k==='x'?`<span class="act pass now">Paso<small>no ${prev.e[0]}${prev.e[0]!==prev.e[1]?' · '+prev.e[1]:''}</small></span>`:''}</div>`;
+ const view=Object.assign(st,{turn:-1,over:true,pick:null});
+ const board=st.chain.length?snake(view,bw):'<p class="empty">The tiles as dealt. Step forward to replay the hand.</p>';
+ const myRow=st.hands[0].map(t=>{const mine=nx&&dec>=0&&t[0]===nx.t[0]&&t[1]===nx.t[1],bst=bestT&&t[0]===bestT[0]&&t[1]===bestT[1];
+  return `<span class="rt ${mine?'mine':''} ${bst?'best':''}">${T(t[0],t[1],{s:26,v:true})}</span>`}).join('');
+ // decisions list + summary
+ const ds=decisions(h),gs=ds.map(i=>grade(h,i)),graded=gs.filter(x=>x&&x.k!=='forced');
+ const lost=graded.reduce((s,x)=>s+x.loss,0),acc=graded.length?Math.round(graded.filter(x=>x.k==='best'||x.k==='good').length/graded.length*100):null;
+ const cnt=k2=>graded.filter(x=>x.k===k2).length;
+ const list=ds.map((i,j)=>{const g2=gs[j],a=h.acts[i];return `<li><button data-k="${i}" ${i===dec?'aria-current="true"':''}>${g2?`<span class="grade ${GR[g2.k][1]}">${GR[g2.k][0]}</span>`:'<span class="grade g-f">Analyzing…</span>'}<span>You played <b>${fmtT(a.t)}</b>${g2&&g2.mine&&g2.k!=='best'?` · best was <b>${fmtT(h.an[i].stats[0].t)}</b> (−${g2.loss.toFixed(1)})`:''}</span></button></li>`}).join('');
+ // detail for the decision at this step
+ let detail='';
+ const canWf=dec>=0&&handDone(h)&&!(an&&an.forced);
+ const wfBtn=!canWf?'':liveHand()?`<p class="small wfbar">What-if replays open once the hand you're playing now is over.</p>`
+  :`<div class="wfbar"><button class="btn red" data-wf="${dec}">${gr&&MISS.includes(gr.k)?'Replay this with a stronger play':'Replay from here'}</button><span class="small">Play the rest of the hand again from this point, with the real tiles, and see how it turns out.</span></div>`;
+ if(dec>=0){const E=ends(st);
+  if(!an)detail=`<p>Analyzing this decision…</p>`;
+  else if(an.forced)detail=`<p>You had only one legal play here.</p>`;
+  else{const top=an.stats[0],b={m:{i:top.i,side:top.side},e:evalMove(0,{i:top.i,side:top.side},st)};
+   const sideTxt=s=>E&&an.stats.filter(x=>x.t[0]===s.t[0]&&x.t[1]===s.t[1]).length>1?` on the ${s.side==='L'?E[0]:E[1]}`:'';
+   detail=`<p><span class="grade ${GR[gr.k][1]}">${GR[gr.k][0]}</span> ${gr.k==='best'?`You found the best play.`:`You played <b>${fmtT(nx.t)}</b>. The coach prefers <b>${fmtT(top.t)}${sideTxt(top)}</b>, which is worth about ${gr.loss.toFixed(1)} ± ${gr.mine.se.toFixed(1)} more points on average.`}</p>
+   ${coachExplain(st,an.stats,gr.k==='best'?null:gr.mine)}
+   <div class="scroll"><table class="cand"><thead><tr><th>Play</th><th>Avg points</th><th>Hand wins</th><th>Gap to best</th><th>Deals</th></tr></thead><tbody>${an.stats.map((s,j)=>`<tr class="${s.t[0]===nx.t[0]&&s.t[1]===nx.t[1]&&s.side===nx.side?'me':''}"><td>${fmtT(s.t)}${sideTxt(s)}${j===0?' ★':''}</td><td>${sgn1(s.mean)}</td><td>${Math.round(s.win*100)}%</td><td>${j?`−${s.diff.toFixed(1)} ± ${s.se.toFixed(1)}`:'—'}</td><td>${s.n.toLocaleString()}</td></tr>`).join('')}</tbody></table></div>
+   <p class="small">Each play was tested on the same simulated deals, consistent with everything you could see at that moment (not the hidden tiles shown here). Deals were weighted by how well they explain the plays the others had made${an.ess?`, giving the evidence of about ${an.ess.toLocaleString()} equally likely deals`:''}. Weaker plays were dropped early, so they have fewer deals. ± is one standard error.</p>`}}
+ else if(nx)detail=`<p>Next: ${describe(nx)}</p>`;
+ else detail=`<p><b>${h.title}.</b> ${h.res||''}</p>`;
+ box.innerHTML=`<div class="rvtop"><div><h2>Hand ${h.hand} review</h2><p class="small" style="margin:4px 0 0">${h.ts?new Date(h.ts).toLocaleString([], {dateStyle:'medium',timeStyle:'short'})+'. ':''}${h.title?h.title+'. ':''}${h.res||''}</p></div><button class="btn ghost" id="rvClose">${S.rv.back?'Back to '+S.rv.back:'Back to the table'}</button></div>
+ <div class="rvgrid"><div>
+  <div class="felt rv"><div class="table" id="rvTable">${seatR(2,'n',false)+seatR(3,'w',true)}<div class="board" id="rvBoard">${board}</div>${seatR(1,'e',true)}</div>
+   <div class="hand"><div class="bar"><b>Your tiles</b>${dec>=0&&bestT?'<span class="small" style="color:#dfe8ff">Red: your play · green: coach\'s best</span>':''}</div><div class="row">${myRow||'<span>No tiles left</span>'}</div></div>
+   <div class="ctrl"><button class="btn" data-nav="first" aria-label="Start of hand">⏮</button><button class="btn" data-nav="prev" aria-label="Previous move">◀</button>
+   <input type="range" id="rvRange" min="0" max="${n}" value="${k}" aria-label="Move"><button class="btn" data-nav="next" aria-label="Next move">▶</button><button class="btn" data-nav="last" aria-label="End of hand">⏭</button></div>
+   <p class="cap2">Move ${k} of ${n}. ${prev?'Last: '+describe(prev):'Start of the hand.'}</p></div>
+  <div class="box" style="margin-top:14px">${wfBtn}${detail}</div></div>
+  <aside><div class="box"><h3>Your decisions</h3>
+   ${rvProg?`<p class="small" style="margin:0">Analyzing decision ${rvProg.j+1} of ${rvProg.n} at ${(+S.opt.depth).toLocaleString()} deals…</p><div class="pbar"><i id="rvProg" style="width:${Math.round((rvProg.j+rvProg.x)/rvProg.n*100)}%"></i></div>`:''}
+   ${graded.length?`<div class="sum"><div><b>${acc}%</b><small>accuracy</small></div><div><b>${lost.toFixed(1)}</b><small>points lost</small></div><div><b>${cnt('mist')+cnt('blun')}</b><small>mistakes</small></div></div>`:''}
+   ${ds.length?`<ul class="dlist">${list}</ul>`:'<p>You made no choices this hand.</p>'}
+   <p class="small">Grades use the average points lost against the best play: Good under 1.5, Inaccuracy under 4, Mistake under 10, Blunder 10 or more. Differences inside the statistical noise count as Good.</p></div></aside></div>`;
+}
+function openReview(which){S.rv={which,k:0};clearTimeout(timer);showReview()}
+function showReview(){$('playMain').hidden=true;$('review').hidden=false;renderReview();runReview();window.scrollTo({top:0})}
+function closeReview(){const b=S.rv&&S.rv.back;S.rv=null;$('review').hidden=true;$('playMain').hidden=false;if(b){location.hash='#'+b;return}render();step()}
+function openSaved(rec,k,back){S.rv={which:'saved',h:rec,k,back};clearTimeout(timer);if(location.hash==='#play')route();else location.hash='#play'}
+$('review').addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!S.rv)return;
+ if(t.id==='rvClose')return closeReview();
+ if(S.rv.wf){wfClick(t);return}
+ if(t.dataset.wf!=null){wfStart(rvHist(),+t.dataset.wf);return}
+ const h=rvHist(),n=h.acts.length,nav=t.dataset.nav;
+ if(nav)S.rv.k=nav==='first'?0:nav==='last'?n:S.rv.k+(nav==='next'?1:-1);
+ if(t.dataset.k!=null)S.rv.k=+t.dataset.k;
+ renderReview()});
+$('review').addEventListener('input',e=>{if(e.target.id==='rvRange'){S.rv.k=+e.target.value;renderReview();$('rvRange').focus()}});
+addEventListener('keydown',e=>{if(!S.rv||S.rv.wf||S.tab!=='play'||/input|select|textarea/i.test(e.target.tagName))return;
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){S.rv.k+=e.key==='ArrowRight'?1:-1;renderReview();e.preventDefault()}});
+
+/* ---------- progress: storage ----------
+ One document per analyzed hand, in the viewer's private subtree data/users/<id>/ (nobody else can read it).
+ Without the database (signed out, or a local preview) it falls back to this browser's storage. */
+const PR={recs:[],st:'loading',col:null,local:false,msg:'',pending:[]};
+const LSK='dd-progress-v1';
+async function initStore(){if(PR.started)return;PR.started=true;
+ const to=setTimeout(()=>{if(PR.st==='loading'){PR.st='slow';renderProgress();renderPractice()}},10000);
+ try{const cl=window.claude,db=cl&&cl.use?await cl.use('db'):null,us=db?await cl.use('user'):null,id=us?await us.id():null;
+  if(db&&id){PR.col=db.collection('data/users/'+id);const s=await PR.col.get();
+   PR.recs=s.docs.filter(d=>d.exists).map(d=>Object.assign({},d.data(),{id:d.id}));PR.st='ready'}
+  else localLoad()}catch(e){if(!PR.col)localLoad();else{PR.st='ready';PR.msg='Your saved hands could not be loaded right now. New hands will still be saved.'}}
+ clearTimeout(to);PR.recs.sort((a,b)=>a.ts-b.ts);
+ const pend=PR.pending;PR.pending=[];for(const r of pend){if(!PR.recs.some(x=>x.id===r.id))PR.recs.push(r);await saveRec(r)}
+ renderProgress();renderPractice()}
+function localLoad(){PR.local=true;PR.col=null;try{PR.recs=JSON.parse(localStorage.getItem(LSK)||'[]')}catch(e){PR.recs=[];PR.local=false}PR.st='ready'}
+function localSave(){if(!PR.local)return;try{localStorage.setItem(LSK,JSON.stringify(PR.recs))}catch(e){PR.msg='This browser ran out of room to save more hands.'}}
+async function saveRec(r){if(PR.st==='loading'||PR.st==='slow'){PR.pending.push(r);return}
+ if(PR.col){const body=Object.assign({},r);delete body.id;
+  try{await PR.col.doc(r.id).set(body)}catch(e){PR.msg=e&&e.code==='quota_exceeded'?'Your saved-hands storage is full, so this hand was not saved. Reset your progress to make room.':'A hand could not be saved just now.';renderProgress()}}
+ else localSave()}
+async function savePz(r){if(PR.col){try{await PR.col.doc(r.id).update({pz:r.pz})}catch(e){}}else localSave()}
+function recordHand(h){if(h.v||h.rid||!S.opt.track)return;
+ h.rid='h'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+ const r=handRecord(h);r.id=h.rid;
+ if(PR.st==='ready')PR.recs.push(r);saveRec(r);
+ if(S.tab==='progress')renderProgress();if(S.tab==='practice'&&!PZ.cur)renderPractice()}
+
+/* ---------- themes: what kind of mistake was it? ---------- */
+const THEMES={
+ lead:{n:'Opening lead',tip:'Lead from the number you hold the most of, with its double or its heaviest tile. You control that number, and your partner learns your strength.'},
+ tranque:{n:'Tranque timing',tip:'Before a play that could lock the game, count. A tranque goes to the single lowest hand, so lock it only when you or Yuli are likely to hold the lowest count.'},
+ end:{n:'Choosing the end',tip:'When a tile fits both ends, the choice is which number you leave open. Leave open numbers your rivals have passed on or Yuli has shown, and close the ones you can\'t follow.'},
+ pass:{n:'Using the passes',tip:'Every pass is a hard fact. Put the numbers your rivals are missing on the ends, and don\'t shut out the numbers your partner can play.'},
+ double:{n:'Doubles',tip:'A double has only one way onto the board, so it gets stranded. Play doubles early, while their number is still live.'},
+ heavy:{n:'Heavy tiles',tip:'When the choices are otherwise close, unload the big tiles. If someone else goes out or the game locks, every pip you still hold counts against your team.'},
+ control:{n:'Keeping control',tip:'Count your follow-ups before you play. Leave ends you can answer, ideally a number where you hold most of what\'s left. The player who can always follow decides how the hand goes, and the player with dead ends gets forced into passes.'},
+ partner:{n:'Playing for your partner',tip:'Dominoes is a team game. Keep open the numbers Yuli has led or played strongly, and don\'t close ends Yuli can follow. A play that\'s slightly worse for your own hand but keeps your partner playing is often the stronger one.'},
+ read:{n:'Reading the table',tip:'The difference came from what the others\' plays reveal. Before you play, check the Reading the table grid: who probably holds the number you are about to open?'}};
+const THEME_ORDER=['lead','tranque','end','control','pass','partner','double','heavy','read'];
+function afterEnds(st,t,side){const g={chain:st.chain.map(x=>x.slice()),leftN:0};place(t,side,g);return ends(g)}
+function locks(st,t,side){if(st.hands[0].length<2)return false;const E=afterEnds(st,t,side),hit=x=>x[0]===E[0]||x[1]===E[0]||x[0]===E[1]||x[1]===E[1];
+ return st.hands.every((h,q)=>h.every(x=>(q===0&&x[0]===t[0]&&x[1]===t[1])||!hit(x)))}
+function themeOf(h,i){const an=h.an[i],st=replayState(h,i),a=h.acts[i],top=an.stats[0];
+ if(!ends(st))return'lead';if(locks(st,a.t,a.side)||locks(st,top.t,top.side))return'tranque';
+ if(sameT(top.t,a.t))return'end';
+ const me=an.stats.find(s=>sameT(s.t,a.t)&&s.side===a.side)||an.stats.find(s=>sameT(s.t,a.t));
+ return(me&&coachExplain(st,an.stats,me,true))||themeFor(st,a,top,locks)}
+function themeFor(st,a,top,lk){a={t:a.t,side:sdOf(a)};top={t:top.t,side:sdOf(top)};
+ if(!ends(st))return'lead';
+ if(lk(st,a.t,a.side)||lk(st,top.t,top.side))return'tranque';
+ if(top.t[0]===a.t[0]&&top.t[1]===a.t[1])return'end';
+ const ps=(t,s)=>[...new Set(afterEnds(st,t,s))].reduce((z,n)=>z+(st.voids[1].includes(n)?1:0)+(st.voids[3].includes(n)?1:0)-(st.voids[2].includes(n)?1.5:0),0);
+ if(ps(top.t,top.side)>ps(a.t,a.side))return'pass';
+ if(top.t[0]===top.t[1]&&a.t[0]!==a.t[1])return'double';
+ if(top.t[0]+top.t[1]-a.t[0]-a.t[1]>=3)return'heavy';
+ return'read'}
+/* ---------- deep explanations ----------
+ Built only from what you could see: your tiles, the board, the passes, and the read of the others' plays.
+ It describes what the coach's play does, then why it beats the alternative, then names the principle. */
+const sdOf=s=>s.side!=null?s.side:s.m?s.m.side:'R';
+const hasN=(x,n)=>x[0]===n||x[1]===n;
+const sameT=(a,b)=>a[0]===b[0]&&a[1]===b[1];
+const plN=(k,w)=>`${k} ${w}${k===1?'':'s'}`;
+/* a lock you can prove from the table: every tile of both new end numbers is on the board */
+function publicLock(st,t,side){if(!ends(st)||st.hands[0].length<2)return false;const U=[...new Set(afterEnds(st,t,side))];
+ return U.every(n=>st.chain.filter(x=>hasN(x,n)).length+(hasN(t,n)?1:0)>=7)}
+function mvFeat(st,t,side,r){
+ const E=ends(st),ne=E?afterEnds(st,t,side):[t[0],t[1]],U=[...new Set(ne)];
+ const rest=st.hands[0].filter(x=>!sameT(x,t)),vis=n=>st.chain.concat(st.hands[0]).filter(x=>hasN(x,n)).length;
+ const mine={},out={};U.forEach(n=>{mine[n]=rest.filter(x=>hasN(x,n));out[n]=7-vis(n)});
+ const fit=q=>U.reduce((s,n)=>s+(st.voids[q].includes(n)?0:r?r.post[q][n]:out[n]/3),0);
+ const strand=rest.filter(x=>x[0]===x[1]&&!U.includes(x[0])&&7-vis(x[0])<=1&&!rest.some(y=>y[0]!==y[1]&&hasN(y,x[0])));
+ return{t,side,E,ne,U,rest,mine,out,follow:rest.filter(x=>U.some(n=>hasN(x,n))),dead:U.filter(n=>!mine[n].length),
+  own:U.filter(n=>out[n]===0&&mine[n].length),fit:[0,fit(1),fit(2),fit(3)],vd:[0,1,2,3].map(q=>U.filter(n=>st.voids[q].includes(n))),
+  shut:q=>U.every(n=>st.voids[q].includes(n)),pips:t[0]+t[1],dbl:t[0]===t[1],strand,lock:publicLock(st,t,side),
+  cnt:[0,1,2,3,4,5,6].map(n=>st.hands[0].filter(x=>hasN(x,n)).length)}}
+const xpCache=new WeakMap();
+function coachExplain(st,stats,alt,themeOnly){
+ const top=stats[0];if(!alt||alt===top)alt=stats[1];if(!top)return'';
+ const ck=xpCache.get(stats),key=alt?fmtT(alt.t)+sdOf(alt):'-';if(!themeOnly&&ck&&ck[key])return ck[key];
+ const r=readTable(0,st,500),A=mvFeat(st,top.t,sdOf(top),r),B=alt?mvFeat(st,alt.t,sdOf(alt),r):null;
+ const E=ends(st),N=NAMES,tl=a=>a.map(fmtT).join(', ');
+ const nm=s=>`<b>${fmtT(s.t)}${E&&stats.filter(x=>sameT(x.t,s.t)).length>1?` on the ${sdOf(s)==='L'?E[0]:E[1]}`:''}</b>`;
+ const T1=nm(top),T2=alt?nm(alt):'';
+ const likely=n=>{if(!r)return'';let bq=0,bv=0;for(const q of[1,2,3])if(!st.voids[q].includes(n)&&r.post[q][n]>bv){bv=r.post[q][n];bq=q}
+  return bq&&bv>=0.6?`, most likely with ${N[bq]} (about ${bv.toFixed(1)})`:''};
+ /* 1. what the play does */
+ const does=[];
+ if(!E){const t=top.t,n=A.cnt[t[0]]>=A.cnt[t[1]]?t[0]:t[1],suit=st.hands[0].filter(x=>hasN(x,n));
+  does.push(`You hold ${A.cnt[n]} of the seven ${n}s (${tl(suit)}). Leading one makes ${n} your number: whenever a ${n} is open you can answer it, and ${N[2]} learns your strength and will try to keep ${n} alive for you.`);
+  if(A.dbl)does.push(`It's a double. A double fits only one number, so later it can get stranded. Leading is the only play where it can never be blocked.`);
+  else if(A.pips>=8)does.push(`It also unloads ${A.pips} pips early. Heavy tiles are what you get caught holding when someone else goes out.`);
+  const other=t[0]===n?t[1]:t[0];if(other!==n)does.push(`The other end is ${other}. You hold ${plN(A.cnt[other]-1,'other '+other)}${A.cnt[other]-1?'':', so that end is for the others to fight over'}.`)}
+ else{
+  does.push(`The ends become <b>${A.ne[0]}</b> and <b>${A.ne[1]}</b>.`);
+  for(const n of A.U){const m=A.mine[n];
+   if(A.own.includes(n))does.push(`<b>${n}</b>: you hold every ${n} that's left (${tl(m)}). Nobody else can ever play on that end, so you control it.`);
+   else does.push(`<b>${n}</b>: ${m.length>=2&&m.length>=A.out[n]?`you hold ${m.length} of the ${m.length+A.out[n]} ${n}s still in play (${tl(m)}), so this end favours you`:m.length?`you still hold ${tl(m)}`:`you hold no ${n}, so you can't answer that end yourself`}. ${A.out[n]?`${plN(A.out[n],'more '+n)} ${A.out[n]===1?'is':'are'} hidden in the other hands${likely(n)}`:`Every other ${n} is already on the board`}.`)}
+  if(A.shut(1))does.push(`${N[1]} has already passed on ${A.U.join(' and ')}, so ${N[1]} has to pass and the turn goes straight to ${N[2]}.`);
+  else if(A.vd[1].length)does.push(`${N[1]}, who plays next, has passed on ${A.vd[1].join(' and ')}, so only the ${A.U.find(n=>!A.vd[1].includes(n))} end is open to them.`);
+  else does.push(`${N[1]} plays next and probably holds about ${A.fit[1].toFixed(1)} tiles that fit these ends.`);
+  if(A.vd[2].length)does.push(`${N[2]} has passed on ${A.vd[2].join(' and ')}, so this ${A.vd[2].length===A.U.length?'leaves your partner nothing to play on':'narrows your partner to one end'}.`);
+  if(st.lead&&st.lead.p===2&&A.U.includes(st.lead.n))does.push(`It keeps ${st.lead.n} open. ${N[2]} led ${st.lead.n}, which usually means ${N[2]} holds several of them.`);
+  if(A.dbl)does.push(`It gets the double ${fmtT(top.t)} out of your hand. Each ${top.t[0]} that gets played makes a double harder to place, so doubles go first when you can.`);
+  if(A.lock)does.push(`It locks the game (tranque): every tile of both end numbers is on the board. The single lowest hand wins, and you'd be left holding ${A.rest.reduce((s,x)=>s+x[0]+x[1],0)} pips.`)}
+ if(A.strand.length)does.push(`Watch your ${tl(A.strand)}: almost every ${A.strand[0][0]} is gone, so it may never find a place. Plan to open its number while you can.`);
+ /* 2. why it beats the alternative */
+ const pro=[],con=[],add=(w,fav,th,s)=>(fav?pro:con).push({w,s,th});
+ if(B){
+  if(!E){const n1=A.cnt[top.t[0]]>=A.cnt[top.t[1]]?top.t[0]:top.t[1],n2=B.cnt[alt.t[0]]>=B.cnt[alt.t[1]]?alt.t[0]:alt.t[1],d=A.cnt[n1]-B.cnt[n2];
+   if(d)add(4*Math.abs(d),d>0,'lead',d>0?`${T1} leads from your longest number (${plN(A.cnt[n1],'tile')} with ${n1}). ${T2} leads ${n2}, where you hold only ${A.cnt[n2]}, so you'd lose control as soon as the others cover it.`:`${T2} leads a longer number (${n2}), but the other factors outweigh it.`);
+   if(A.dbl!==B.dbl)add(4,A.dbl,'double',A.dbl?`${T1} is a double. Leading it is the one moment it can't get blocked, while ${T2} keeps a double in your hand.`:`${T2} would get a double out, but the simulations still prefer ${T1}.`)}
+  if(A.lock!==B.lock)add(10,true,'tranque',A.lock?`${T1} locks the game now, and the simulations say your team tends to hold the lowest count. ${T2} lets play go on.`:`${T2} would lock the game, and a tranque here tends to go against you. ${T1} keeps it open.`);
+  if(E){
+   if(A.shut(1)!==B.shut(1))add(9,A.shut(1),'pass',A.shut(1)?`Only ${T1} forces ${N[1]} to pass. A forced pass costs the rivals a turn and gives ${N[2]} the play.`:`${T2} would force ${N[1]} to pass, a real cost, but it gives up more elsewhere.`);
+   else{const d=B.fit[1]-A.fit[1];if(Math.abs(d)>=0.3)add(3*Math.abs(d),d>0,A.vd[1].length||B.vd[1].length?'pass':'read',d>0?`${N[1]} plays next and probably holds about ${A.fit[1].toFixed(1)} tiles that fit after ${T1}, against ${B.fit[1].toFixed(1)} after ${T2}. Fewer fits mean more chance ${N[1]} passes.`:`${T1} gives ${N[1]} a little more to play with (${A.fit[1].toFixed(1)} likely fits against ${B.fit[1].toFixed(1)}).`)}
+   const dp=A.fit[2]-B.fit[2];if(Math.abs(dp)>=0.3)add(2.5*Math.abs(dp),dp>0,'partner',dp>0?`It suits ${N[2]}: about ${A.fit[2].toFixed(1)} likely fits for your partner, against ${B.fit[2].toFixed(1)} after ${T2}.`:`It gives ${N[2]} fewer likely fits (${A.fit[2].toFixed(1)} against ${B.fit[2].toFixed(1)}).`);
+   const d3=B.fit[3]-A.fit[3];if(Math.abs(d3)>=0.4)add(2*Math.abs(d3),d3>0,A.vd[3].length||B.vd[3].length?'pass':'read',d3>0?`${N[3]} is also squeezed: about ${A.fit[3].toFixed(1)} likely fits, against ${B.fit[3].toFixed(1)}.`:`${N[3]} gets a little more to play with (${A.fit[3].toFixed(1)} likely fits against ${B.fit[3].toFixed(1)}).`);
+   const df=A.follow.length-B.follow.length;if(df)add(2.5*Math.abs(df),df>0,'control',df>0?`You keep ${plN(A.follow.length,'tile')} that fit the new ends${A.follow.length?` (${tl(A.follow)})`:''}, against ${B.follow.length} after ${T2}. More follow-ups mean you're less likely to be forced to pass.`:`You'd keep fewer follow-ups (${A.follow.length} against ${B.follow.length}).`);
+   const dd=B.dead.length-A.dead.length;if(dd)add(2*Math.abs(dd),dd>0,'control',dd>0?`${T2} would leave ${B.dead.join(' and ')} open, ${B.dead.length>1?'numbers':'a number'} you can't follow, and hand ${B.dead.length>1?'those ends':'that end'} to the others.`:`It leaves ${A.dead.join(' and ')} open, ${A.dead.length>1?'numbers':'a number'} you can't follow.`);
+   const dow=A.own.length-B.own.length;if(dow)add(5*Math.abs(dow),dow>0,'control',dow>0?`It puts ${A.own.join(' and ')} on the board, and you hold the last of them. That end is yours alone.`:`${T2} would give you an end you alone control.`)}
+  const dpip=A.pips-B.pips;if(Math.abs(dpip)>=3)add(Math.abs(dpip)/2,dpip>0,'heavy',dpip>0?`It unloads ${A.pips} pips against ${B.pips}. If the hand ends in someone else's domino or a tranque, every pip you hold counts.`:`It keeps ${-dpip} more pips in your hand than ${T2}.`);
+  if(E&&A.dbl!==B.dbl)add(3,A.dbl,'double',A.dbl?`It plays a double, and doubles are the tiles that get stranded.`:`${T2} would get a double out of your hand.`);
+  const ds=B.strand.length-A.strand.length;if(ds)add(3*Math.abs(ds),ds>0,'double',ds>0?`${T2} would leave your ${tl(B.strand)} with almost nowhere to go.`:`It leaves your ${tl(A.strand)} in danger of being stranded.`)}
+ pro.sort((a,b)=>b.w-a.w);con.sort((a,b)=>b.w-a.w);
+ if(themeOnly)return pro.length?pro[0].th:null;
+ const sim=alt&&top.win!=null?`In the simulations ${T1} wins the hand ${Math.round(top.win*100)}% of the time and averages ${sgn1(top.mean)} points. ${T2} wins ${Math.round(alt.win*100)}% and averages ${sgn1(alt.mean)}.`:'';
+ const why=pro.slice(0,4).map(x=>x.s);
+ if(!why.length)why.push(`No simple rule separates them. The edge comes from where the hidden tiles probably are, based on the passes and the plays so far. Check the Reading the table grid to see it.`);
+ if(con.length)why.push(`<i>Trade-off:</i> ${con[0].s}`);
+ if(sim)why.push(sim);
+ const th=B&&sameT(alt.t,top.t)?'end':pro.length?pro[0].th:B?themeFor(st,alt,top,publicLock):!E?'lead':'read';
+ const html=`<div class="xp"><h4>What ${T1} does</h4><ul>${does.map(s=>`<li>${s}</li>`).join('')}</ul>
+  ${B?`<h4>${alt.diff!=null&&alt.se!=null&&alt.diff<2*alt.se+0.5?`Why it edges out ${T2} (close)`:`Why it beats ${T2}`}</h4><ul>${why.map(s=>`<li>${s}</li>`).join('')}</ul>`:''}
+  <p class="lesson"><span class="ttag">${THEMES[th].n}</span> ${THEMES[th].tip}</p></div>`;
+ const c=ck||{};c[key]=html;xpCache.set(stats,c);return html}
+const MISS=['inacc','mist','blun'];
+function handRecord(h){
+ const ds=decisions(h).map(i=>{const g=grade(h,i);if(!g)return null;const a=h.acts[i];
+  const r={i,k:g.k,loss:+(g.loss||0).toFixed(2),t:a.t,left:replayState(h,i).hands[0].length,lead:!h.acts.slice(0,i).some(x=>x.k==='p')};
+  if(g.k!=='forced'){r.bt=h.an[i].stats[0].t;if(MISS.includes(g.k))r.theme=themeOf(h,i)}
+  return r}).filter(Boolean);
+ return{v:1,ts:Date.now(),hand:h.hand,title:h.title||'',res:h.res||'',start:h.start,first:h.first,mustDouble:!!h.mustDouble,acts:h.acts,an:h.an,ds,pz:{}}}
+
+/* ---------- progress page ---------- */
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct=x=>x==null?'—':Math.round(x*100)+'%';
+function handStats(r){const g=r.ds.filter(d=>d.k!=='forced');return{n:g.length,ok:g.filter(d=>d.k==='best'||d.k==='good').length,lost:g.reduce((s,d)=>s+d.loss,0),mist:g.filter(d=>d.k==='mist'||d.k==='blun').length}}
+function aggr(recs){const s={n:0,ok:0,lost:0,mist:0,hands:recs.length};for(const r of recs){const x=handStats(r);s.n+=x.n;s.ok+=x.ok;s.lost+=x.lost;s.mist+=x.mist}return s}
+function themeAgg(){const T={};for(const k of THEME_ORDER)T[k]={k,n:0,lost:0,ex:[]};
+ for(const r of PR.recs)for(const d of r.ds)if(d.theme&&T[d.theme]){T[d.theme].n++;T[d.theme].lost+=d.loss;T[d.theme].ex.push({r,d})}
+ return THEME_ORDER.map(k=>T[k]).filter(t=>t.n).sort((a,b)=>b.lost-a.lost)}
+function storeNote(){return PR.st==='loading'?'Loading your saved hands…':PR.st==='slow'?'Your saved hands are taking a while to load. New hands will be added when they arrive.':
+ PR.col?'Saved to your account. Only you can see this.':PR.local?'Saved in this browser only. Open the app from your Claude account to keep it across devices.':'Not saved: this page can\'t store data here, so progress lasts until you close it.'}
+function trendSVG(recs){const W=640,H=200,P={l:34,r:12,t:12,b:26};const ys=recs.map(r=>handStats(r).lost);
+ const roll=ys.map((_,i)=>{const w=ys.slice(Math.max(0,i-9),i+1);return w.reduce((a,b)=>a+b,0)/w.length});
+ const max=Math.max(10,Math.ceil(Math.max(...ys)/10)*10),n=ys.length;
+ const X=i=>P.l+(n<2?0:(i/(n-1))*(W-P.l-P.r)),Y=v=>P.t+(1-v/max)*(H-P.t-P.b);
+ const grid=[0,max/2,max].map(v=>`<line x1="${P.l}" x2="${W-P.r}" y1="${Y(v)}" y2="${Y(v)}" class="gl"/><text x="${P.l-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`).join('');
+ const dots=ys.map((v,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="4" class="dot"><title>Hand ${i+1} (${new Date(recs[i].ts).toLocaleDateString()}): ${v.toFixed(1)} points lost; 10-hand average ${roll[i].toFixed(1)}</title></circle>`).join('');
+ const line=roll.map((v,i)=>`${i?'L':'M'}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join('');
+ return `<svg viewBox="0 0 ${W} ${H}" class="trend" role="img" aria-label="Points lost per hand, with a 10-hand average">${grid}<text x="${P.l}" y="${H-6}">first saved hand</text><text x="${W-P.r}" y="${H-6}" text-anchor="end">latest</text>${dots}<path d="${line}" class="avg"/></svg>
+ <div class="legend"><span><i class="ldot"></i>Points lost in each hand</span><span><i class="lline"></i>10-hand average</span></div>`}
+function styleProfile(){const D=[];for(const r of PR.recs)for(const d of r.ds)if(d.k!=='forced'&&d.bt)D.push(d);
+ if(D.length<10)return`<p>The style profile appears after about 10 decisions with a real choice. You have ${D.length} so far.</p>`;
+ const ok=d=>d.k==='best'||d.k==='good',dbl=t=>t[0]===t[1],pips=t=>t[0]+t[1],rows=[];
+ const cd=D.filter(d=>dbl(d.bt));if(cd.length>=3){const x=cd.filter(d=>dbl(d.t)).length/cd.length;rows.push(['Doubles',`When the coach played a double, you did too ${pct(x)} of the time.`,x<.6?'You hold doubles too long. They get stranded.':'Good double discipline.'])}
+ const diff=D.filter(d=>!ok(d));if(diff.length>=3){const w=diff.reduce((s,d)=>s+pips(d.t)-pips(d.bt),0)/diff.length;rows.push(['Tile weight',`In your misses, your tile averaged ${Math.abs(w).toFixed(1)} pips ${w>=0?'heavier':'lighter'} than the coach's.`,w<=-1?'You tend to hang on to heavy tiles.':w>=1?'You unload pips even when shape matters more.':'No strong lean either way.'])}
+ const ld=D.filter(d=>d.lead);if(ld.length>=2)rows.push(['Leads',`You matched the coach on ${pct(ld.filter(ok).length/ld.length)} of ${ld.length} leads.`,''] );
+ const stage=(a,b,name)=>{const x=D.filter(d=>d.left>=a&&d.left<=b);return x.length>=3?`${name} ${pct(x.filter(ok).length/x.length)}`:null};
+ const st=[stage(5,7,'early'),stage(3,4,'middle'),stage(1,2,'endgame')].filter(Boolean);
+ if(st.length)rows.push(['Accuracy by stage',st.join(' · '),'']);
+ return `<dl class="prof">${rows.map(([a,b,c])=>`<div><dt>${a}</dt><dd>${b}${c?` <span class="small">${c}</span>`:''}</dd></div>`).join('')}</dl>`}
+function renderProgress(){const el=$('progBody');if(!el||S.tab!=='progress')return;
+ const recs=PR.recs,note=`<p class="small" style="margin:4px 0 0">${storeNote()}</p>${PR.msg?`<p class="warn">${esc(PR.msg)}</p>`:''}`;
+ const head=`<div class="rvtop"><div><h2>Your progress</h2>${note}</div></div>`;
+ if(!recs.length){el.innerHTML=head+`<div class="box"><p>No analyzed hands yet. With <b>Track my progress</b> on (in Table rules on the Play page), each hand you finish is graded in the background and lands here: accuracy over time, the kinds of mistakes you make most, and practice positions from your own games.</p><a class="btn red" href="#play" style="display:inline-flex;align-items:center;text-decoration:none">Play a hand</a></div>`;return}
+ const all=aggr(recs),last=aggr(recs.slice(-20)),prev=aggr(recs.slice(-40,-20));
+ const acc=s=>s.n?s.ok/s.n:null,delta=(a,b,fmt,inv)=>b==null||a==null?'':`<small class="dl">${(a-b)*(inv?-1:1)>=0?'▲':'▼'} ${fmt(Math.abs(a-b))} vs the 20 before</small>`;
+ const lph=s=>s.hands?s.lost/s.hands:null;
+ const tiles=`<div class="sum four"><div><b>${recs.length}</b><small>hands analyzed</small></div>
+  <div><b>${pct(acc(last))}</b><small>accuracy, last ${Math.min(20,recs.length)} hands</small>${prev.hands?delta(acc(last),acc(prev),x=>Math.round(x*100)+' pts'):''}</div>
+  <div><b>${(lph(last)||0).toFixed(1)}</b><small>points lost per hand</small>${prev.hands?delta(lph(last),lph(prev),x=>x.toFixed(1),true):''}</div>
+  <div><b>${(last.mist/last.hands).toFixed(1)}</b><small>mistakes per hand</small></div></div>`;
+ const TA=themeAgg(),tot=TA.reduce((s,t)=>s+t.lost,0)||1;
+ const themes=TA.length?TA.map(t=>{const ex=t.ex.sort((a,b)=>b.d.loss-a.d.loss).slice(0,3);
+  return `<div class="theme"><div class="th"><b>${THEMES[t.k].n}</b><span class="small">${t.n} ${t.n===1?'mistake':'mistakes'} · ${t.lost.toFixed(1)} points lost</span></div>
+   <div class="tbar"><i style="width:${(t.lost/tot*100).toFixed(1)}%"></i></div><p>${THEMES[t.k].tip}</p>
+   <div class="exs">${ex.map(({r,d})=>`<button class="btn ghost sm" data-open="${esc(r.id)}:${d.i}">Hand ${r.hand}, ${new Date(r.ts).toLocaleDateString([], {month:'short',day:'numeric'})}: ${fmtT(d.t)} (−${d.loss.toFixed(1)})</button>`).join('')}
+   <button class="btn sm" data-pt="${t.k}">Practice this</button></div></div>`}).join(''):'<p>No mistakes yet in your saved hands. Keep playing: the coach needs more hands to find patterns.</p>';
+ el.innerHTML=head+tiles+`<div class="pgrid"><div class="box"><h3>Points lost per hand</h3><p class="small" style="margin:0 0 6px">Lower is better. Each dot is one hand. Hover a dot for details.</p>${recs.length>1?trendSVG(recs):'<p>The trend appears after your second hand.</p>'}</div>
+  <div class="box"><h3>Your playing style</h3>${styleProfile()}</div></div>
+  <div class="box" style="margin-top:16px"><h3>Where your points go</h3><p class="small" style="margin:0 0 10px">Your Inaccuracies, Mistakes and Blunders, sorted by the points they cost. Start with the top one.</p>${themes}</div>
+  <p style="margin-top:16px"><button class="btn ghost sm" id="pReset">${PR.resetArm?'Tap again to delete all saved hands':'Reset my progress'}</button></p>`}
+$('progBody').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.open){const[id,i]=b.dataset.open.split(':'),r=PR.recs.find(x=>x.id===id);if(r)openSaved(r,+i,'progress')}
+ if(b.dataset.pt){PZ.theme=b.dataset.pt;PZ.cur=null;location.hash='#practice'}
+ if(b.id==='pReset'){if(!PR.resetArm){PR.resetArm=true;renderProgress();return}PR.resetArm=false;
+  const all=PR.recs.slice();PR.recs=[];PZ.cur=null;
+  if(PR.col){for(const r of all){try{await PR.col.doc(r.id).delete()}catch(e){}}}else localSave();renderProgress()}});
+
+/* ---------- practice: positions from your own mistakes ---------- */
+const PZ={cur:null,theme:'all',pick:null,ans:null};
+function pzPool(){const out=[];for(const r of PR.recs)for(const d of r.ds)if(MISS.includes(d.k)&&d.theme&&(PZ.theme==='all'||d.theme===PZ.theme))out.push({r,d});return out}
+const pzBox=(r,i)=>(r.pz&&r.pz[i]&&r.pz[i].box)||0;
+function pzNext(){const pool=pzPool();if(!pool.length){PZ.cur=null;return}
+const TA=themeAgg(),tot=TA.reduce((s,t)=>s+t.lost,0)||1,share=k=>{const t=TA.find(x=>x.k===k);return t?t.lost/tot:0};
+ const cand=pool.length>1&&PZ.cur?pool.filter(p=>!(p.r.id===PZ.cur.r.id&&p.d.i===PZ.cur.d.i)):pool;
+ const w=cand.map(p=>(share(p.d.theme)+0.15)*(Math.min(p.d.loss,15)+1)/(1+3*pzBox(p.r,p.d.i)));
+ let x=Math.random()*w.reduce((a,b)=>a+b,0),k=0;while(k<w.length-1&&(x-=w[k])>0)k++;
+ PZ.cur=cand[k];PZ.pick=null;PZ.ans=null}
+function pzState(){const{r,d}=PZ.cur;return Object.assign(replayState(r,d.i),{turn:0,over:false,pick:PZ.pick,last:null})}
+function renderPractice(){const el=$('pzBody');if(!el||S.tab!=='practice')return;
+ const pool=pzPool(),TA=themeAgg();
+ const sel=`<label class="small" style="display:flex;gap:8px;align-items:center">Theme <select id="pzTheme"><option value="all">All themes</option>${TA.map(t=>`<option value="${t.k}" ${PZ.theme===t.k?'selected':''}>${THEMES[t.k].n}</option>`).join('')}</select></label>`;
+ const head=`<div class="rvtop"><div><h2>Practice</h2><p class="small" style="margin:4px 0 0">Positions where you went wrong in your own games. Weak themes come up more often; positions you solve come back less.</p></div>${pool.length||PZ.theme!=='all'?sel:''}</div>`;
+ if(PR.st==='loading'){el.innerHTML=head+`<div class="box"><p>${storeNote()}</p></div>`;return}
+ if(!pool.length){el.innerHTML=head+`<div class="box"><p>${PZ.theme!=='all'?'No positions for this theme yet.':'No practice positions yet. They come from the Inaccuracies, Mistakes and Blunders in the hands you play with Track my progress on.'}</p><a class="btn red" href="#play" style="display:inline-flex;align-items:center;text-decoration:none">Play a hand</a></div>`;return}
+ if(!PZ.cur||!PR.recs.includes(PZ.cur.r))pzNext();
+ const{r,d}=PZ.cur,st=pzState(),E=ends(st),ms=PZ.ans?[]:movesFor(0,st),can=new Set(ms.map(m=>m.i));
+ const ob=$('pzBoard'),bw=ob?ob.clientWidth-8:Math.max(220,(el.clientWidth||700)-420);
+ const seatP=(p,cls,vert)=>`<div class="seat ${cls}"><span class="nm">${NAMES[p]}${vert?'':` <em>${ROLE[p]}</em>`}</span><div class="backs">${st.hands[p].map(()=>'<i class="edge"></i>').join('')}</div></div>`;
+ const board=E?snake(st,bw):`<p class="empty">${st.mustDouble?'Open with the double six.':'You lead. Pick any tile.'}</p>`;
+ const pick=PZ.pick!=null&&!PZ.ans?`<div class="sidepick" style="width:100%"><button class="btn red" data-side="L">Play on the ${E[0]}</button><button class="btn red" data-side="R">Play on the ${E[1]}</button><button class="btn ghost" style="color:#fff" data-side="X">Cancel</button></div>`:'';
+ const an=r.an[d.i],top=an.stats[0];
+ const row=st.hands[0].map((t,i)=>{const bst=PZ.ans&&t[0]===top.t[0]&&t[1]===top.t[1],mine=PZ.ans&&t[0]===PZ.ans.t[0]&&t[1]===PZ.ans.t[1]&&!PZ.ans.ok;
+  return `<button class="tb ${can.has(i)?'can':''} ${PZ.pick===i?'sel':''} ${bst?'pzbest':''} ${mine?'pzmine':''}" data-pi="${i}" ${PZ.ans||!can.has(i)?'disabled':''} aria-label="Tile ${t[0]}-${t[1]}">${T(t[0],t[1],{s:30,v:true})}</button>`}).join('');
+ const talk=r.acts.slice(0,d.i).map(describe).reverse().slice(0,10);
+ const gaps=[1,2,3].filter(p=>st.voids[p].length).map(p=>`${NAMES[p]} has no ${st.voids[p].slice().sort().join(', ')}`);
+ let fb=`<p><span class="grade g-f">${THEMES[d.theme].n}</span> Hand ${r.hand}, ${new Date(r.ts).toLocaleDateString([], {month:'short',day:'numeric'})}. ${E?`The ends are <b>${E[0]}</b> and <b>${E[1]}</b>.`:''} Find the best play.</p>`;
+ if(PZ.ans){const a=PZ.ans,b={m:{i:top.i,side:top.side},e:evalMove(0,{i:top.i,side:top.side},st)};
+  const sideTxt=s=>E&&an.stats.filter(x=>x.t[0]===s.t[0]&&x.t[1]===s.t[1]).length>1?` on the ${s.side==='L'?E[0]:E[1]}`:'';
+  fb=a.ok?`<p><span class="grade g-best">${a.s===top?'Best':'Good'}</span> ${a.s===top?`Correct: ${fmtT(top.t)}${sideTxt(top)} is the coach's play.`:`Close enough: within the noise of the best play, ${fmtT(top.t)}${sideTxt(top)}.`} In the game you played ${fmtT(d.t)}, which cost about ${d.loss.toFixed(1)} points.</p>`
+   :`<p><span class="grade g-mist">Not quite</span> ${fmtT(a.t)}${sideTxt(a.s)} is worth about ${a.s.diff.toFixed(1)} points less than <b>${fmtT(top.t)}${sideTxt(top)}</b>.</p>`;
+  fb+=`${coachExplain(st,an.stats,a.ok?null:a.s)}
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn red" id="pzNext">Next position</button><button class="btn ghost" id="pzHand">See the whole hand</button></div>`}
+ const solved=pool.filter(p=>pzBox(p.r,p.d.i)>=2).length;
+ el.innerHTML=head+`<div class="rvgrid"><div>
+  <div class="felt"><div class="table" id="pzTable">${seatP(2,'n',false)+seatP(3,'w',true)}<div class="board" id="pzBoard">${board}${pick}</div>${seatP(1,'e',true)}</div>
+   <div class="hand"><div class="bar"><b>Your tiles</b><span>${PZ.ans?(PZ.ans.ok?'Solved':'Green: the coach\'s play'):'Tap a highlighted tile'}</span></div><div class="row">${row}</div></div></div>
+  <div class="box" style="margin-top:14px">${fb}</div></div>
+  <aside><div class="box"><h3>Your practice set</h3><div class="sum"><div><b>${pool.length}</b><small>positions</small></div><div><b>${solved}</b><small>solved twice in a row</small></div><div><b>${r.pz&&r.pz[d.i]?r.pz[d.i].tries:0}</b><small>tries on this one</small></div></div></div>
+   <div class="box" style="margin-top:14px"><h3>What you knew</h3><p class="small" style="margin:0 0 6px">${gaps.length?'<b>Known gaps:</b> '+gaps.join('. ')+'.':'Nobody had passed yet.'}</p>${readsHTML(st,readTable(0,st))}
+   <ul class="log" style="margin-top:8px">${talk.map(l=>`<li>${l}</li>`).join('')||'<li>No plays yet.</li>'}</ul></div></aside></div>`}
+function pzAnswer(m){const{r,d}=PZ.cur,st=pzState(),t=st.hands[0][m.i],an=r.an[d.i];
+ const same=s=>s.t[0]===t[0]&&s.t[1]===t[1],s=an.stats.find(x=>same(x)&&x.side===m.side)||an.stats.find(same);if(!s)return;
+ const ok=s===an.stats[0]||s.diff<1.5||s.diff<2*s.se;
+ const prev=(r.pz&&r.pz[d.i])||{box:0,tries:0};r.pz=Object.assign({},r.pz,{[d.i]:{box:ok?prev.box+1:0,tries:prev.tries+1,last:Date.now()}});
+ PZ.ans={t,s,ok};PZ.pick=null;savePz(r);renderPractice()}
+$('pzBody').addEventListener('click',e=>{if(!PZ.cur)return;
+ if(e.target.id==='pzNext'){pzNext();renderPractice();scrollTo({top:0});return}
+ if(e.target.id==='pzHand'){openSaved(PZ.cur.r,PZ.cur.d.i,'practice');return}
+ const sd=e.target.closest('[data-side]');if(sd&&PZ.pick!=null&&!PZ.ans){if(sd.dataset.side==='X'){PZ.pick=null;renderPractice()}else pzAnswer({i:PZ.pick,side:sd.dataset.side});return}
+ const b=e.target.closest('[data-pi]');if(!b||PZ.ans)return;const i=+b.dataset.pi,ms=movesFor(0,pzState()).filter(m=>m.i===i);
+ if(!ms.length)return;if(ms.length===1)pzAnswer(ms[0]);else{PZ.pick=i;renderPractice()}});
+$('pzBody').addEventListener('change',e=>{if(e.target.id==='pzTheme'){PZ.theme=e.target.value;PZ.cur=null;renderPractice()}});
+
+/* options */
+const O={track:'o-track',rivals:'o-rivals',depth:'o-depth',target:'o-target',capi:'o-capi',capiPts:'o-capiPts',chu:'o-chu',chuPts:'o-chuPts',pase:'o-pase',open:'o-open',speed:'o-speed'};
+function syncOpts(){for(const[k,id]of Object.entries(O)){const el=$(id);if(el.type==='checkbox')el.checked=!!S.opt[k];else el.value=String(S.opt[k])}}
+for(const[k,id]of Object.entries(O))$(id).addEventListener('change',e=>{const el=e.target;S.opt[k]=el.type==='checkbox'?el.checked:(isNaN(+el.value)?el.value:+el.value);render()});
+
+/* ---------- routing & boot ---------- */
+const TABS=['learn','play','practice','progress','rules'];
+function route(){const h=location.hash.slice(1);S.tab=TABS.includes(h)?h:'learn';
+ for(const v of TABS)$('v-'+v).hidden=v!==S.tab;
+ document.querySelectorAll('#nav a').forEach(a=>a.getAttribute('href')==='#'+S.tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ if(S.tab==='progress')renderProgress();
+ if(S.tab==='practice')renderPractice();
+ if(S.tab==='play'){if(!S.G)newGame();if(S.rv&&rvHist())showReview();else{S.rv=null;$('review').hidden=true;$('playMain').hidden=false;render();step()}}}
+addEventListener('hashchange',route);
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(S.tab==='practice')renderPractice();if(S.tab!=='play')return;if(S.rv)renderReview();else render()},150)});
+function start(d){if(d&&d.opt){const o=Object.assign({},S.opt,d.opt);S=Object.assign(S,d);S.opt=o}renderLessons();syncOpts();route();if(S.G&&S.G.over&&S.tab==='play')render();initStore()}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
